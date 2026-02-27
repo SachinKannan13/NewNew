@@ -12,7 +12,11 @@ from src.cache.query_cache import get_query_cache
 from src.data.data_cleaner import clean_dataframe
 from src.data.schema_analyzer import analyze_schema
 from src.data.supabase_loader import get_supabase_loader
+<<<<<<< HEAD
 from src.pipeline.answer_composer import compose_answer
+=======
+from src.pipeline.answer_composer import compose_answer, generate_followups, suggest_chart_type
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 from src.pipeline.question_classifier import classify_question
 from src.pipeline.sql_executor import SQLExecutionError, build_empty_hint, execute_multiple, merge_results
 from src.pipeline.sql_generator import generate_sql
@@ -154,6 +158,15 @@ class ChatResponse:
     from_cache: bool
     pipeline_steps: list[str]
     error: Optional[str] = None
+<<<<<<< HEAD
+=======
+    suggested_followups: list[str] = None
+    chart_hint: Optional[dict] = None
+
+    def __post_init__(self):
+        if self.suggested_followups is None:
+            self.suggested_followups = []
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 
 
 async def set_active_company(session_id: str, company_name: str) -> ChatResponse:
@@ -296,12 +309,23 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
     hint_msg = ""
 
     try:
+<<<<<<< HEAD
         sql_queries = await generate_sql(message, classification, metadata, df)
+=======
+        sql_queries = await generate_sql(message, classification, metadata, df, previous_sql=session.last_successful_sql)
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 
         steps.append("sql_execute")
         result_dfs = execute_multiple(sql_queries, df)
         result_df = merge_results(result_dfs)
 
+<<<<<<< HEAD
+=======
+        # Store last successful SQL for multi-turn context
+        if not result_df.empty and sql_queries:
+            session.set_last_sql(sql_queries[0])
+
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
         if result_df.empty and sql_queries:
             hint_msg = build_empty_hint(sql_queries[0], df, classification, metadata)
 
@@ -343,6 +367,21 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
             logger.error("compose_answer_error", error=str(e))
             response = "I'm sorry, I encountered an error composing the answer. Please try rephrasing your question."
 
+<<<<<<< HEAD
+=======
+    # Generate followups and chart hint in parallel with cache write
+    followups = []
+    chart_hint = None
+    if not result_df.empty and question_type not in ("error", "no_dataset", "switch_controlled", "company_set"):
+        followups = await generate_followups(
+            question=original_message,
+            answer=response,
+            company_name=session.company_name or "",
+            question_type=question_type,
+        )
+        chart_hint = suggest_chart_type(question_type, result_df, classification)
+
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
     if not result_df.empty:
         query_cache.set(
             session_id=session_id,
@@ -367,6 +406,11 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
         company=session.company_name,
         from_cache=False,
         pipeline_steps=steps,
+<<<<<<< HEAD
+=======
+        suggested_followups=followups,
+        chart_hint=chart_hint,
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
     )
 
 

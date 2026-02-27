@@ -1,9 +1,21 @@
 import asyncio
 
+<<<<<<< HEAD
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Optional
 from src.agent.chat_agent import handle_message, set_active_company
+=======
+import json
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+from typing import Optional
+from src.agent.chat_agent import handle_message, set_active_company
+from src.pipeline.answer_composer import stream_answer
+from src.pipeline.sql_generator import generate_sql
+from src.pipeline.question_classifier import classify_question
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 from src.agent.session_manager import get_session_manager
 from src.cache.company_cache import get_company_cache
 from src.cache.query_cache import get_query_cache
@@ -59,6 +71,11 @@ class ChatResponse(BaseModel):
     from_cache: bool = False
     pipeline_steps: list[str] = Field(default_factory=list)
     error: Optional[str] = None
+<<<<<<< HEAD
+=======
+    suggested_followups: list[str] = Field(default_factory=list)
+    chart_hint: Optional[dict] = None
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 
 
 class SessionResetRequest(BaseModel):
@@ -178,6 +195,11 @@ async def chat(request: ChatRequest):
             from_cache=result.from_cache,
             pipeline_steps=result.pipeline_steps,
             error=result.error,
+<<<<<<< HEAD
+=======
+            suggested_followups=result.suggested_followups or [],
+            chart_hint=result.chart_hint,
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
         )
     except ValueError as e:
         logger.warning("chat_request_error", error=str(e))
@@ -190,6 +212,115 @@ async def chat(request: ChatRequest):
         )
 
 
+<<<<<<< HEAD
+=======
+
+@router.post("/chat/stream")
+async def chat_stream(request: ChatRequest):
+    """
+    Stream a chat response token by token (SSE format).
+    Each chunk is a JSON line: {"token": "...", "done": false}
+    Final chunk: {"done": true, "followups": [...], "chart_hint": {...}, "question_type": "..."}
+    """
+    from src.agent.chat_agent import get_session, _is_company_switch_message
+    from src.agent.session_manager import get_session_manager
+    from src.agent.chat_agent import _ensure_company_data, NO_DATASET_MESSAGE, SWITCH_CONTROLLED_MESSAGE
+    from src.pipeline.answer_composer import generate_followups, suggest_chart_type
+    from src.pipeline.query_preprocessor import correct_query, resolve_followup
+
+    if not request.message:
+        raise HTTPException(status_code=400, detail="message is required for streaming")
+
+    async def event_stream():
+        session = get_session_manager().get_or_create(request.session_id)
+        session_store = get_session(request.session_id)
+
+        if not session.company_name and session_store.get("company"):
+            session.company_name = str(session_store["company"])
+
+        if _is_company_switch_message(request.message):
+            yield json.dumps({"token": SWITCH_CONTROLLED_MESSAGE, "done": False}) + "\n"
+            yield json.dumps({"done": True, "followups": [], "chart_hint": None, "question_type": "switch_controlled"}) + "\n"
+            return
+
+        if not session.company_name or not session_store.get("loaded"):
+            yield json.dumps({"token": NO_DATASET_MESSAGE, "done": False}) + "\n"
+            yield json.dumps({"done": True, "followups": [], "chart_hint": None, "question_type": "no_dataset"}) + "\n"
+            return
+
+        df, metadata = await _ensure_company_data(session)
+        if df is None:
+            err = metadata.get("error", "Failed to load data.")
+            yield json.dumps({"token": err, "done": False}) + "\n"
+            yield json.dumps({"done": True, "followups": [], "chart_hint": None, "question_type": "error"}) + "\n"
+            return
+
+        # Preprocess
+        message, _ = await correct_query(request.message)
+        message, _ = await resolve_followup(message, session.get_successful_history_dicts() if hasattr(session, 'get_successful_history_dicts') else [])
+
+        # Classify + SQL
+        try:
+            classification = await classify_question(message, metadata)
+        except Exception:
+            classification = {"question_type": "simple", "intent": message, "requires_web_search": False, "aggregation": None, "dimensions": [], "filters": []}
+
+        import pandas as pd
+        result_df = pd.DataFrame()
+        try:
+            sql_queries = await generate_sql(message, classification, metadata, df, previous_sql=session.last_successful_sql)
+            from src.pipeline.sql_executor import execute_multiple, merge_results
+            result_dfs = execute_multiple(sql_queries, df)
+            result_df = merge_results(result_dfs)
+            if not result_df.empty and sql_queries:
+                session.set_last_sql(sql_queries[0])
+        except Exception:
+            pass
+
+        # Stream the answer
+        full_response = []
+        async for chunk in stream_answer(
+            question=message,
+            classification=classification,
+            result_df=result_df,
+            web_context="",
+            conversation_history=session.get_history_dicts(),
+            company_name=session.company_name or "",
+        ):
+            full_response.append(chunk)
+            yield json.dumps({"token": chunk, "done": False}) + "\n"
+
+        # Generate followups + chart hint
+        complete_response = "".join(full_response)
+        followups = []
+        chart_hint = None
+        if not result_df.empty:
+            followups = await generate_followups(
+                question=request.message,
+                answer=complete_response,
+                company_name=session.company_name or "",
+                question_type=classification.get("question_type", "simple"),
+            )
+            chart_hint = suggest_chart_type(classification.get("question_type", "simple"), result_df, classification)
+
+        session.add_turn(
+            question=request.message,
+            answer=complete_response,
+            question_type=classification.get("question_type", "simple"),
+            is_error=result_df.empty,
+        )
+
+        yield json.dumps({
+            "done": True,
+            "followups": followups,
+            "chart_hint": chart_hint,
+            "question_type": classification.get("question_type", "simple"),
+        }) + "\n"
+
+    return StreamingResponse(event_stream(), media_type="application/x-ndjson")
+
+
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 @router.get("/health", response_model=HealthResponse)
 async def health():
     """Health check endpoint."""

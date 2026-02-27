@@ -24,6 +24,10 @@ class SessionState:
     session_id: str
     company_name: Optional[str] = None
     awaiting_company: bool = False
+<<<<<<< HEAD
+=======
+    last_successful_sql: Optional[str] = None
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
     conversation_history: list[ConversationTurn] = field(default_factory=list)
     created_at: datetime = field(default_factory=datetime.utcnow)
     last_active: datetime = field(default_factory=datetime.utcnow)
@@ -79,11 +83,22 @@ class SessionState:
             if not t.is_error
         ]
 
+<<<<<<< HEAD
+=======
+    def set_last_sql(self, sql: str) -> None:
+        """Store the last successful SQL for multi-turn context."""
+        self.last_successful_sql = sql
+
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
     def switch_company(self, new_company: str) -> None:
         """Reset history and state when user switches to a new company."""
         old = self.company_name
         self.company_name = new_company
         self.conversation_history = []
+<<<<<<< HEAD
+=======
+        self.last_successful_sql = None
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
         self.awaiting_company = False
         logger.info(
             "session_company_switch",

@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 from typing import Any
+=======
+import json
+from typing import Any, AsyncGenerator, Optional
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 import pandas as pd
 from src.utils.llm_client import get_llm_client
 from src.utils.logger import get_logger
@@ -331,3 +336,123 @@ def _fmt(val) -> str:
         return f"{f:.2f}"
     except (ValueError, TypeError):
         return str(val)
+<<<<<<< HEAD
+=======
+
+
+# ── Streaming Answer ──────────────────────────────────────────────────────────
+
+async def stream_answer(
+    question: str,
+    classification: dict[str, Any],
+    result_df: pd.DataFrame,
+    web_context: str,
+    conversation_history: list[dict],
+    company_name: str,
+) -> AsyncGenerator[str, None]:
+    """Stream the answer token by token for real-time display."""
+    question_type = classification.get("question_type", "simple")
+    prompt = _build_prompt(
+        question, classification, result_df, web_context,
+        conversation_history, company_name, question_type,
+    )
+    llm = get_llm_client()
+    async for chunk in llm.stream_complete(
+        system=_SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": prompt}],
+        max_tokens=2000,
+        temperature=0.1,
+    ):
+        yield chunk
+
+
+# ── Suggested Follow-ups ──────────────────────────────────────────────────────
+
+_FOLLOWUP_SYSTEM = (
+    "You are a helpful assistant for a business analytics chatbot. "
+    "Given the user's question and the answer just provided, generate exactly 3 "
+    "short follow-up questions the user is most likely to ask next. "
+    "Questions must be specific to the data and company context. "
+    "Return ONLY a JSON array of 3 strings. No explanation. No markdown. "
+    'Example: ["Which department has the lowest score?", "Break it down by grade", "Show trend over time"]'
+)
+
+
+async def generate_followups(
+    question: str,
+    answer: str,
+    company_name: str,
+    question_type: str,
+) -> list[str]:
+    """Generate 3 suggested follow-up questions based on the Q&A."""
+    try:
+        llm = get_llm_client()
+        prompt = (
+            f"Company: {company_name}\n"
+            f"Question type: {question_type}\n"
+            f"User asked: {question}\n"
+            f"Answer summary (first 300 chars): {answer[:300]}\n\n"
+            "Generate 3 follow-up questions:"
+        )
+        result = await llm.complete_json(
+            system=_FOLLOWUP_SYSTEM,
+            messages=[{"role": "user", "content": prompt}],
+            max_tokens=200,
+            temperature=0.3,
+        )
+        if isinstance(result, list) and len(result) >= 1:
+            return [str(q) for q in result[:3]]
+        return []
+    except Exception as e:
+        logger.warning("followup_generation_failed", error=str(e))
+        return []
+
+
+# ── Chart Hint ────────────────────────────────────────────────────────────────
+
+def suggest_chart_type(
+    question_type: str,
+    result_df: pd.DataFrame,
+    classification: dict[str, Any],
+) -> Optional[dict]:
+    """
+    Return a chart hint dict based on question type and result shape.
+    Returns None if no chart is appropriate.
+
+    Shape: { "type": "bar"|"pie"|"line"|"table", "x": col, "y": col, "title": str }
+    """
+    if result_df.empty or len(result_df) < 2:
+        return None
+
+    cols = result_df.columns.tolist()
+    numeric_cols = result_df.select_dtypes(include=["number"]).columns.tolist()
+    str_cols = result_df.select_dtypes(include=["object"]).columns.tolist()
+
+    if not numeric_cols:
+        return None
+
+    y_col = numeric_cols[0]
+    x_col = str_cols[0] if str_cols else cols[0]
+
+    # Line chart: time-series
+    date_col = next((c for c in cols if any(k in c.lower() for k in ["date", "month", "year", "time", "period"])), None)
+    if date_col and len(result_df) > 3:
+        return {"type": "line", "x": date_col, "y": y_col, "title": f"{y_col} over time"}
+
+    # Pie chart: small number of categories (2-6), percentage/distribution questions
+    if question_type in ("distribution", "percentage", "breakdown") or (
+        len(result_df) <= 6 and question_type in ("ranking", "aggregation", "comparison")
+    ):
+        return {"type": "pie", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
+
+    # Bar chart: rankings, comparisons, aggregations
+    if question_type in ("ranking", "aggregation", "comparison", "calculation"):
+        return {"type": "bar", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
+
+    # Table: multi-column results or list types
+    if len(cols) >= 3 or question_type in ("list", "filter"):
+        return {"type": "table", "x": x_col, "y": y_col, "title": "Results"}
+
+    # Default bar
+    return {"type": "bar", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)

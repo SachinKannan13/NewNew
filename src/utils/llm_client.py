@@ -55,6 +55,32 @@ class LLMClient:
             logger.error("llm_api_error", status=e.status_code, error=str(e))
             raise
 
+<<<<<<< HEAD
+=======
+
+    async def stream_complete(
+        self,
+        system: str,
+        messages: list[dict],
+        max_tokens: int = 2048,
+        temperature: float = 0.0,
+    ):
+        """Stream text chunks as an async generator for real-time responses."""
+        try:
+            async with self._client.messages.stream(
+                model=self.model,
+                max_tokens=max_tokens,
+                system=system,
+                messages=messages,
+                temperature=temperature,
+            ) as stream:
+                async for text_chunk in stream.text_stream:
+                    yield text_chunk
+        except Exception as e:
+            logger.error("llm_stream_error", error=str(e))
+            raise
+
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
     async def complete_json(
         self,
         system: str,

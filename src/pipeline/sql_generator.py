@@ -44,17 +44,29 @@ async def generate_sql(
     classification: dict[str, Any],
     metadata: dict[str, Any],
     df: pd.DataFrame,
+<<<<<<< HEAD
+=======
+    previous_sql: Optional[str] = None,
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 ) -> list[str]:
     """
     Generate SQL query(ies) for the question.
 
     Returns a list of SQL strings (one per intent for multi-intent questions).
     Validates column names and retries once on failure.
+<<<<<<< HEAD
+=======
+    previous_sql: last successful SQL for multi-turn context continuity.
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
     """
     columns = df.columns.tolist()
     question_type = classification.get("question_type", "simple")
 
+<<<<<<< HEAD
     prompt = _build_prompt(question, classification, metadata, df, columns)
+=======
+    prompt = _build_prompt(question, classification, metadata, df, columns, previous_sql)
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 
     llm = get_llm_client()
     sql_text = await llm.complete(
@@ -97,6 +109,10 @@ def _build_prompt(
     metadata: dict,
     df: pd.DataFrame,
     columns: list[str],
+<<<<<<< HEAD
+=======
+    previous_sql: Optional[str] = None,
+>>>>>>> ac3f07e (Updated chatbot logic and improvements)
 ) -> str:
     primary_metric = metadata.get("primary_metric_column", "")
     primary_dims = metadata.get("primary_dimension_columns", [])
