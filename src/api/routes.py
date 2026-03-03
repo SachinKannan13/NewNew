@@ -1,28 +1,24 @@
 import asyncio
-
-<<<<<<< HEAD
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel, Field
-from typing import Optional
-from src.agent.chat_agent import handle_message, set_active_company
-=======
 import json
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
 from typing import Optional
-from src.agent.chat_agent import handle_message, set_active_company
-from src.pipeline.answer_composer import stream_answer
-from src.pipeline.sql_generator import generate_sql
-from src.pipeline.question_classifier import classify_question
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
+
+from fastapi import APIRouter, Depends, HTTPException
+from fastapi.responses import StreamingResponse
+from pydantic import AliasChoices, BaseModel, Field
+
+from auth import authenticate_user, get_current_user
+from src.agent.chat_agent import handle_message
 from src.agent.session_manager import get_session_manager
 from src.cache.company_cache import get_company_cache
 from src.cache.query_cache import get_query_cache
 from src.config.settings import get_settings
 from src.data.chat_history_store import get_chat_history_store
+from src.data.data_cleaner import clean_dataframe
+from src.data.schema_analyzer import analyze_schema
 from src.data.supabase_loader import get_supabase_loader
+from src.pipeline.question_classifier import classify_question
 from src.pipeline.relatable_fallback_engine import get_relatable_engine
+from src.pipeline.sql_generator import generate_sql
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -30,7 +26,33 @@ logger = get_logger(__name__)
 router = APIRouter()
 
 
-# ── Request / Response models ─────────────────────────────────────────────────
+def _is_admin_role(role: str) -> bool:
+    return role in {"admin", "developer"}
+
+
+async def _load_scoped_dataset(
+    company: str,
+    role: str,
+    employee_code: str,
+) -> tuple:
+    loader = get_supabase_loader()
+
+    if _is_admin_role(role):
+        company_cache = get_company_cache()
+        cached = company_cache.get(company)
+        if cached:
+            return cached
+        raw_df = loader.fetch_company_data(company)
+        df = clean_dataframe(raw_df)
+        metadata = await analyze_schema(df)
+        company_cache.set(company, df, metadata)
+        return df, metadata
+
+    raw_df = loader.fetch_employee_data(company, employee_code)
+    df = clean_dataframe(raw_df)
+    metadata = await analyze_schema(df)
+    return df, metadata
+
 
 class ChatRequest(BaseModel):
     session_id: str = Field(
@@ -45,18 +67,15 @@ class ChatRequest(BaseModel):
         max_length=4000,
         examples=["hi"],
     )
-    company: Optional[str] = Field(
-        default=None,
-        min_length=1,
-        max_length=128,
-        examples=["Qube"],
-    )
 
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {"session_id": "user-abc-123", "message": "hi"},
-                {"session_id": "user-abc-123", "message": "What is the average score by department?"},
+                {
+                    "session_id": "user-abc-123",
+                    "message": "What is the average score by department?",
+                },
             ]
         }
     }
@@ -71,11 +90,20 @@ class ChatResponse(BaseModel):
     from_cache: bool = False
     pipeline_steps: list[str] = Field(default_factory=list)
     error: Optional[str] = None
-<<<<<<< HEAD
-=======
     suggested_followups: list[str] = Field(default_factory=list)
     chart_hint: Optional[dict] = None
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
+
+
+class LoginRequest(BaseModel):
+    username: str = Field(
+        ...,
+        min_length=1,
+        max_length=128,
+        validation_alias=AliasChoices("username", "employee_code"),
+        serialization_alias="username",
+    )
+    password: str = Field(..., min_length=1, max_length=256)
+    company: str = Field(..., min_length=1, max_length=128)
 
 
 class SessionResetRequest(BaseModel):
@@ -99,67 +127,80 @@ class HealthResponse(BaseModel):
     cached_companies: list[str]
 
 
-# ── Routes ────────────────────────────────────────────────────────────────────
+@router.post("/login")
+async def login(request: LoginRequest):
+    token = authenticate_user(
+        employee_code=request.username,
+        password=request.password,
+        company=request.company,
+    )
+    return {"token": token}
+
 
 @router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, user=Depends(get_current_user)):
     """Process a chat message and return a response."""
     try:
         relatable_engine = get_relatable_engine()
 
-        # CASE 1: Company selection mode
-        if request.company:
-            selection = await set_active_company(
-                session_id=request.session_id,
-                company_name=request.company,
-            )
-            if selection.error or not request.message:
-                return ChatResponse(
-                    session_id=selection.session_id,
-                    response=selection.response if selection.error else None,
-                    question_type=selection.question_type if selection.error else None,
-                    company=selection.company,
-                    loaded=selection.error is None,
-                    from_cache=False,
-                    pipeline_steps=selection.pipeline_steps,
-                    error=selection.error,
-                )
+        session = get_session_manager().get_or_create(request.session_id)
+        employee_code = str(user.get("sub", "")).strip()
+        company = str(user.get("company", "")).strip()
+        role = str(user.get("role", "employee")).strip().lower()
+        if not employee_code or not company:
+            raise HTTPException(status_code=401, detail="Invalid token payload.")
 
-        # CASE 2: Invalid request (neither company nor message)
         if not request.message:
-            raise HTTPException(status_code=400, detail="Either 'company' or 'message' is required.")
+            raise HTTPException(status_code=400, detail="'message' is required.")
+
+        session.set_identity(
+            employee_code=employee_code,
+            role=role,
+        )
+        if session.company_name != company:
+            session.switch_company(company)
+            get_query_cache().clear_session(request.session_id)
+
+        try:
+            df, metadata = await _load_scoped_dataset(company, role, employee_code)
+        except ValueError as e:
+            text = str(e)
+            status = 404 if "No data found for your employee account" in text else 400
+            raise HTTPException(status_code=status, detail=text)
 
         message_text = request.message
+        normal_handler = lambda sid, msg: handle_message(
+            session_id=sid,
+            message=msg,
+            prefetched_df=df,
+            prefetched_metadata=metadata,
+            prefetched_company=company,
+        )
 
-        # CASE 3: Analytical chat mode
         confirmation = await relatable_engine.handle_confirmation(
             session_id=request.session_id,
             user_message=message_text,
-            normal_handler=handle_message,
+            normal_handler=normal_handler,
         )
         if confirmation.handled:
             return ChatResponse(
                 session_id=request.session_id,
                 response=confirmation.response,
                 question_type=confirmation.question_type,
-                company=get_session_manager().get_or_create(request.session_id).company_name,
+                company=company,
                 from_cache=False,
                 pipeline_steps=["relatable_fallback"],
                 error=None,
             )
 
-        result = await handle_message(
-            session_id=request.session_id,
-            message=message_text,
-        )
+        result = await normal_handler(request.session_id, message_text)
 
-        # Strict trigger: fallback runs only if normal response indicates no data.
         fallback = await relatable_engine.maybe_run(
             session_id=request.session_id,
             user_query=message_text,
             base_result=result,
             normal_response_text=result.response,
-            normal_handler=handle_message,
+            normal_handler=normal_handler,
         )
         if fallback.handled:
             return ChatResponse(
@@ -172,7 +213,6 @@ async def chat(request: ChatRequest):
                 error=None,
             )
 
-        # Persist only real user Q&A turns (skip onboarding/company setup messages).
         non_qa_types = {
             "company_set",
             "already_loaded",
@@ -186,20 +226,18 @@ async def chat(request: ChatRequest):
                 answer=result.response,
                 category=result.question_type,
             )
+
         return ChatResponse(
             session_id=result.session_id,
             response=result.response,
             question_type=result.question_type,
             company=result.company,
-            loaded=True if result.company else False,
+            loaded=True,
             from_cache=result.from_cache,
             pipeline_steps=result.pipeline_steps,
             error=result.error,
-<<<<<<< HEAD
-=======
             suggested_followups=result.suggested_followups or [],
             chart_hint=result.chart_hint,
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
         )
     except ValueError as e:
         logger.warning("chat_request_error", error=str(e))
@@ -212,64 +250,104 @@ async def chat(request: ChatRequest):
         )
 
 
-<<<<<<< HEAD
-=======
-
 @router.post("/chat/stream")
-async def chat_stream(request: ChatRequest):
+async def chat_stream(request: ChatRequest, user=Depends(get_current_user)):
     """
-    Stream a chat response token by token (SSE format).
-    Each chunk is a JSON line: {"token": "...", "done": false}
+    Stream a chat response token by token (SSE-style NDJSON).
+    Each chunk: {"token": "...", "done": false}
     Final chunk: {"done": true, "followups": [...], "chart_hint": {...}, "question_type": "..."}
     """
-    from src.agent.chat_agent import get_session, _is_company_switch_message
-    from src.agent.session_manager import get_session_manager
-    from src.agent.chat_agent import _ensure_company_data, NO_DATASET_MESSAGE, SWITCH_CONTROLLED_MESSAGE
-    from src.pipeline.answer_composer import generate_followups, suggest_chart_type
+    from src.agent.chat_agent import (
+        SWITCH_CONTROLLED_MESSAGE,
+        _is_company_switch_message,
+    )
+    from src.pipeline.answer_composer import generate_followups, stream_answer, suggest_chart_type
     from src.pipeline.query_preprocessor import correct_query, resolve_followup
+    from src.pipeline.sql_executor import execute_multiple, merge_results
 
     if not request.message:
         raise HTTPException(status_code=400, detail="message is required for streaming")
 
     async def event_stream():
         session = get_session_manager().get_or_create(request.session_id)
-        session_store = get_session(request.session_id)
+        employee_code = str(user.get("sub", "")).strip()
+        company = str(user.get("company", "")).strip()
+        role = str(user.get("role", "employee")).strip().lower()
+        if not employee_code or not company:
+            raise HTTPException(status_code=401, detail="Invalid token payload.")
 
-        if not session.company_name and session_store.get("company"):
-            session.company_name = str(session_store["company"])
+        session.set_identity(
+            employee_code=employee_code,
+            role=role,
+        )
+        if session.company_name != company:
+            session.switch_company(company)
+            get_query_cache().clear_session(request.session_id)
 
         if _is_company_switch_message(request.message):
             yield json.dumps({"token": SWITCH_CONTROLLED_MESSAGE, "done": False}) + "\n"
-            yield json.dumps({"done": True, "followups": [], "chart_hint": None, "question_type": "switch_controlled"}) + "\n"
+            yield (
+                json.dumps(
+                    {
+                        "done": True,
+                        "followups": [],
+                        "chart_hint": None,
+                        "question_type": "switch_controlled",
+                    }
+                )
+                + "\n"
+            )
             return
 
-        if not session.company_name or not session_store.get("loaded"):
-            yield json.dumps({"token": NO_DATASET_MESSAGE, "done": False}) + "\n"
-            yield json.dumps({"done": True, "followups": [], "chart_hint": None, "question_type": "no_dataset"}) + "\n"
-            return
-
-        df, metadata = await _ensure_company_data(session)
-        if df is None:
-            err = metadata.get("error", "Failed to load data.")
+        try:
+            df, metadata = await _load_scoped_dataset(company, role, employee_code)
+        except ValueError as e:
+            err = str(e)
             yield json.dumps({"token": err, "done": False}) + "\n"
-            yield json.dumps({"done": True, "followups": [], "chart_hint": None, "question_type": "error"}) + "\n"
+            yield (
+                json.dumps(
+                    {
+                        "done": True,
+                        "followups": [],
+                        "chart_hint": None,
+                        "question_type": "error",
+                    }
+                )
+                + "\n"
+            )
             return
 
-        # Preprocess
         message, _ = await correct_query(request.message)
-        message, _ = await resolve_followup(message, session.get_successful_history_dicts() if hasattr(session, 'get_successful_history_dicts') else [])
+        message, _ = await resolve_followup(
+            message,
+            session.get_successful_history_dicts()
+            if hasattr(session, "get_successful_history_dicts")
+            else [],
+        )
 
-        # Classify + SQL
         try:
             classification = await classify_question(message, metadata)
         except Exception:
-            classification = {"question_type": "simple", "intent": message, "requires_web_search": False, "aggregation": None, "dimensions": [], "filters": []}
+            classification = {
+                "question_type": "simple",
+                "intent": message,
+                "requires_web_search": False,
+                "aggregation": None,
+                "dimensions": [],
+                "filters": [],
+            }
 
         import pandas as pd
+
         result_df = pd.DataFrame()
         try:
-            sql_queries = await generate_sql(message, classification, metadata, df, previous_sql=session.last_successful_sql)
-            from src.pipeline.sql_executor import execute_multiple, merge_results
+            sql_queries = await generate_sql(
+                message,
+                classification,
+                metadata,
+                df,
+                previous_sql=session.last_successful_sql,
+            )
             result_dfs = execute_multiple(sql_queries, df)
             result_df = merge_results(result_dfs)
             if not result_df.empty and sql_queries:
@@ -277,7 +355,6 @@ async def chat_stream(request: ChatRequest):
         except Exception:
             pass
 
-        # Stream the answer
         full_response = []
         async for chunk in stream_answer(
             question=message,
@@ -285,12 +362,11 @@ async def chat_stream(request: ChatRequest):
             result_df=result_df,
             web_context="",
             conversation_history=session.get_history_dicts(),
-            company_name=session.company_name or "",
+            company_name=company,
         ):
             full_response.append(chunk)
             yield json.dumps({"token": chunk, "done": False}) + "\n"
 
-        # Generate followups + chart hint
         complete_response = "".join(full_response)
         followups = []
         chart_hint = None
@@ -298,10 +374,14 @@ async def chat_stream(request: ChatRequest):
             followups = await generate_followups(
                 question=request.message,
                 answer=complete_response,
-                company_name=session.company_name or "",
+                company_name=company,
                 question_type=classification.get("question_type", "simple"),
             )
-            chart_hint = suggest_chart_type(classification.get("question_type", "simple"), result_df, classification)
+            chart_hint = suggest_chart_type(
+                classification.get("question_type", "simple"),
+                result_df,
+                classification,
+            )
 
         session.add_turn(
             question=request.message,
@@ -310,17 +390,21 @@ async def chat_stream(request: ChatRequest):
             is_error=result_df.empty,
         )
 
-        yield json.dumps({
-            "done": True,
-            "followups": followups,
-            "chart_hint": chart_hint,
-            "question_type": classification.get("question_type", "simple"),
-        }) + "\n"
+        yield (
+            json.dumps(
+                {
+                    "done": True,
+                    "followups": followups,
+                    "chart_hint": chart_hint,
+                    "question_type": classification.get("question_type", "simple"),
+                }
+            )
+            + "\n"
+        )
 
     return StreamingResponse(event_stream(), media_type="application/x-ndjson")
 
 
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
 @router.get("/health", response_model=HealthResponse)
 async def health():
     """Health check endpoint."""
@@ -336,16 +420,6 @@ async def health():
     )
 
 
-# If RPC is missing, create it in Supabase SQL editor:
-# create or replace function get_all_tables()
-# returns table(table_name text, table_schema text)
-# language sql
-# security definer
-# as $$
-# select table_name, table_schema
-# from information_schema.tables
-# where table_schema = 'public';
-# $$;
 @router.get("/companies")
 async def get_companies():
     """Return available company tables from Supabase public schema."""

@@ -1,6 +1,8 @@
 import difflib
 from typing import Any, Optional
+
 import pandas as pd
+
 from src.utils.llm_client import get_llm_client
 from src.utils.logger import get_logger
 from src.utils.text_utils import strip_markdown_fences
@@ -15,7 +17,7 @@ Always use exact column names in double quotes: "ColumnName".
 STRICT RULES:
 1. Table name is always: dataset
 2. Always quote column names in double quotes: "ColumnName"
-3. SCORE / METRIC QUESTIONS — always use AVG, never SUM or raw values:
+3. SCORE / METRIC QUESTIONS - always use AVG, never SUM or raw values:
    AVG(CAST("Score" AS REAL)) AS avg_score
 4. For sums: SUM(CAST("ColumnName" AS REAL))
 5. For ranking: ORDER BY avg_score DESC/ASC + LIMIT N
@@ -24,7 +26,7 @@ STRICT RULES:
 8. NEVER use column names not in the provided schema
 9. For date grouping: strftime('%Y-%m', "date_col") AS month
 10. Always end with semicolon
-11. STRING FILTERS — use the EXACT value from the "Exact distinct values" list provided.
+11. STRING FILTERS - use the EXACT value from the "Exact distinct values" list provided.
     Use COLLATE NOCASE for safety: WHERE "col" = 'Value' COLLATE NOCASE
 12. For "highest/best/top": ORDER BY avg_score DESC
     For "lowest/worst/bottom": ORDER BY avg_score ASC
@@ -44,29 +46,18 @@ async def generate_sql(
     classification: dict[str, Any],
     metadata: dict[str, Any],
     df: pd.DataFrame,
-<<<<<<< HEAD
-=======
     previous_sql: Optional[str] = None,
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
 ) -> list[str]:
     """
     Generate SQL query(ies) for the question.
 
     Returns a list of SQL strings (one per intent for multi-intent questions).
     Validates column names and retries once on failure.
-<<<<<<< HEAD
-=======
-    previous_sql: last successful SQL for multi-turn context continuity.
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
     """
     columns = df.columns.tolist()
     question_type = classification.get("question_type", "simple")
 
-<<<<<<< HEAD
-    prompt = _build_prompt(question, classification, metadata, df, columns)
-=======
     prompt = _build_prompt(question, classification, metadata, df, columns, previous_sql)
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
 
     llm = get_llm_client()
     sql_text = await llm.complete(
@@ -77,11 +68,8 @@ async def generate_sql(
     )
 
     sql_text = strip_markdown_fences(sql_text)
-
-    # Split multi-intent
     queries = [q.strip() for q in sql_text.split("---SQL_BREAK---") if q.strip()]
 
-    # Validate each query
     validated = []
     for sql in queries:
         ok, error = _validate_columns(sql, columns)
@@ -109,10 +97,7 @@ def _build_prompt(
     metadata: dict,
     df: pd.DataFrame,
     columns: list[str],
-<<<<<<< HEAD
-=======
     previous_sql: Optional[str] = None,
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
 ) -> str:
     primary_metric = metadata.get("primary_metric_column", "")
     primary_dims = metadata.get("primary_dimension_columns", [])
@@ -121,11 +106,9 @@ def _build_prompt(
     question_type = classification.get("question_type", "simple")
     object_nunique = df.select_dtypes(include=["object"]).nunique(dropna=True).to_dict()
 
-    # Sample rows (3 rows)
     sample_rows = df.head(3).to_dict(orient="records")
     sample_str = "\n".join(str(row) for row in sample_rows)
 
-    # Column role summary + EXACT distinct values for categorical columns
     role_lines = []
     for col in columns:
         info = col_roles.get(col, {})
@@ -136,7 +119,6 @@ def _build_prompt(
         if col_type in ("categorical", "identifier") or (
             df[col].dtype == object and object_nunique.get(col, 0) < 200
         ):
-            # Include exact distinct values — critical for correct WHERE clauses
             exact_vals = sorted(df[col].dropna().unique().astype(str).tolist())[:30]
             role_lines.append(
                 f"  '{col}': {col_type}/{role}, is_score={is_score}, "
@@ -179,20 +161,22 @@ Sample rows:
 User question: {question}
 
 IMPORTANT REMINDERS:
-- Score questions → always GROUP BY dimension, use AVG(CAST("{primary_metric}" AS REAL)) AS avg_score
-- String WHERE values → use EXACT values from the list above, COLLATE NOCASE for safety
+- Score questions -> always GROUP BY dimension, use AVG(CAST("{primary_metric}" AS REAL)) AS avg_score
+- String WHERE values -> use EXACT values from the list above, COLLATE NOCASE for safety
 - Table is always "dataset", column names always in double quotes"""
 
-    # Type-specific instructions
+    if previous_sql:
+        prompt += f"\n\nPrevious successful SQL (context only): {previous_sql}"
+
     if question_type in ("aggregation", "calculation", "simple"):
         if primary_metric:
             prompt += (
-                f"\n\nFor score/metric questions: "
+                "\n\nFor score/metric questions: "
                 f'SELECT "dim_col", AVG(CAST("{primary_metric}" AS REAL)) AS avg_score '
-                f"FROM dataset GROUP BY \"dim_col\" ORDER BY avg_score DESC;"
+                'FROM dataset GROUP BY "dim_col" ORDER BY avg_score DESC;'
             )
     elif question_type == "ranking":
-        prompt += f'\n\nRanking: GROUP BY dimension, AVG score, ORDER BY avg_score DESC/ASC, LIMIT 10.'
+        prompt += "\n\nRanking: GROUP BY dimension, AVG score, ORDER BY avg_score DESC/ASC, LIMIT 10."
     elif question_type == "comparison":
         prompt += "\n\nComparison: use CASE WHEN pivot to show values side-by-side with gap column."
     elif question_type == "multi_intent":
@@ -203,8 +187,8 @@ IMPORTANT REMINDERS:
         prompt += "\n\nDeep analysis: fetch all rows for the relevant filter with SELECT *."
     elif question_type in ("insights", "analytics", "recommendations"):
         prompt += (
-            f"\n\nFor insights/recommendations: return aggregated scores grouped by all "
-            f"relevant dimensions. Include AVG, MIN, MAX, COUNT per group."
+            "\n\nFor insights/recommendations: return aggregated scores grouped by all "
+            "relevant dimensions. Include AVG, MIN, MAX, COUNT per group."
         )
 
     return prompt
@@ -213,6 +197,7 @@ IMPORTANT REMINDERS:
 def _validate_columns(sql: str, valid_columns: list[str]) -> tuple[bool, str]:
     """Check that all double-quoted identifiers in SQL exist in the schema."""
     import re
+
     quoted = re.findall(r'"([^"]+)"', sql)
     quoted = [q for q in quoted if q.lower() != "dataset"]
 
@@ -234,7 +219,6 @@ async def _retry_with_error(
     columns: list[str],
 ) -> Optional[str]:
     """Retry SQL generation with error context."""
-    # Build exact value list for retry
     value_hints = []
     for col in df.select_dtypes(include=["object"]).columns:
         vals = sorted(df[col].dropna().unique().astype(str).tolist())[:15]
@@ -280,8 +264,15 @@ def _rule_based_sql(
         primary_metric = None
     valid_dims = [d for d in primary_dims if d in columns]
 
-    if question_type in ("aggregation", "ranking", "calculation", "simple",
-                          "insights", "analytics", "recommendations"):
+    if question_type in (
+        "aggregation",
+        "ranking",
+        "calculation",
+        "simple",
+        "insights",
+        "analytics",
+        "recommendations",
+    ):
         if primary_metric and valid_dims:
             dim = valid_dims[0]
             order = "ASC" if any(
@@ -294,19 +285,19 @@ def _rule_based_sql(
                 f'AVG(CAST("{primary_metric}" AS REAL)) AS avg_score, '
                 f'MIN(CAST("{primary_metric}" AS REAL)) AS min_score, '
                 f'MAX(CAST("{primary_metric}" AS REAL)) AS max_score, '
-                f'COUNT(*) AS response_count '
-                f'FROM dataset '
+                "COUNT(*) AS response_count "
+                "FROM dataset "
                 f'GROUP BY "{dim}" '
-                f'ORDER BY avg_score {order} '
-                f'{limit};'
+                f"ORDER BY avg_score {order} "
+                f"{limit};"
             ).strip()
-        elif primary_metric:
+        if primary_metric:
             return (
                 f'SELECT AVG(CAST("{primary_metric}" AS REAL)) AS avg_score, '
                 f'MIN(CAST("{primary_metric}" AS REAL)) AS min_score, '
                 f'MAX(CAST("{primary_metric}" AS REAL)) AS max_score, '
-                f'COUNT(*) AS response_count '
-                f'FROM dataset;'
+                "COUNT(*) AS response_count "
+                "FROM dataset;"
             )
 
     elif question_type == "count":

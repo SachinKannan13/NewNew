@@ -6,22 +6,23 @@ from typing import Any, Optional
 
 import pandas as pd
 
-from src.agent.session_manager import get_session_manager, SessionState
+from src.agent.session_manager import SessionState, get_session_manager
 from src.cache.company_cache import get_company_cache
 from src.cache.query_cache import get_query_cache
 from src.data.data_cleaner import clean_dataframe
 from src.data.schema_analyzer import analyze_schema
 from src.data.supabase_loader import get_supabase_loader
-<<<<<<< HEAD
-from src.pipeline.answer_composer import compose_answer
-=======
 from src.pipeline.answer_composer import compose_answer, generate_followups, suggest_chart_type
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
 from src.pipeline.question_classifier import classify_question
-from src.pipeline.sql_executor import SQLExecutionError, build_empty_hint, execute_multiple, merge_results
+from src.pipeline.query_preprocessor import correct_query, resolve_followup
+from src.pipeline.sql_executor import (
+    SQLExecutionError,
+    build_empty_hint,
+    execute_multiple,
+    merge_results,
+)
 from src.pipeline.sql_generator import generate_sql
 from src.pipeline.web_researcher import format_web_context, research_topic
-from src.pipeline.query_preprocessor import correct_query, resolve_followup
 from src.utils.logger import get_logger
 from src.utils.text_utils import sanitize_company_name
 
@@ -135,7 +136,16 @@ SWITCH_CONTROLLED_MESSAGE = (
     "Company switching is controlled by the system selector. "
     "Please select the desired company using the company selection menu."
 )
-_SWITCH_KEYWORDS = ("load ", "switch", "change", "use ", "set ", "fetch ", "show data for", "give data for")
+_SWITCH_KEYWORDS = (
+    "load ",
+    "switch",
+    "change",
+    "use ",
+    "set ",
+    "fetch ",
+    "show data for",
+    "give data for",
+)
 sessions: dict[str, dict[str, Any]] = {}
 
 
@@ -158,15 +168,12 @@ class ChatResponse:
     from_cache: bool
     pipeline_steps: list[str]
     error: Optional[str] = None
-<<<<<<< HEAD
-=======
     suggested_followups: list[str] = None
     chart_hint: Optional[dict] = None
 
     def __post_init__(self):
         if self.suggested_followups is None:
             self.suggested_followups = []
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
 
 
 async def set_active_company(session_id: str, company_name: str) -> ChatResponse:
@@ -211,17 +218,27 @@ async def set_active_company(session_id: str, company_name: str) -> ChatResponse
     )
 
 
-async def handle_message(session_id: str, message: str) -> ChatResponse:
+async def handle_message(
+    session_id: str,
+    message: str,
+    prefetched_df: Optional[pd.DataFrame] = None,
+    prefetched_metadata: Optional[dict[str, Any]] = None,
+    prefetched_company: Optional[str] = None,
+) -> ChatResponse:
     """
     Process an analytical question against the active company dataset.
     """
     steps: list[str] = []
-    original_message = message  # preserve original before any preprocessing
+    original_message = message
     session = get_session_manager().get_or_create(session_id)
     session_store = get_session(session_id)
 
-    # Keep SessionManager state aligned with lightweight session storage.
-    if not session.company_name and session_store.get("company"):
+    if prefetched_company:
+        if session.company_name != prefetched_company:
+            session.switch_company(prefetched_company)
+        session_store["company"] = prefetched_company
+        session_store["loaded"] = True
+    elif not session.company_name and session_store.get("company"):
         session.company_name = str(session_store["company"])
     if not session_store.get("loaded") and session.company_name:
         session_store["loaded"] = True
@@ -248,19 +265,22 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
         )
 
     steps.append("load_data")
-    df, metadata = await _ensure_company_data(session)
-    if df is None:
-        return ChatResponse(
-            session_id=session_id,
-            response=metadata.get("error", "Failed to load company data."),
-            question_type="error",
-            company=session.company_name,
-            from_cache=False,
-            pipeline_steps=steps,
-            error=metadata.get("error"),
-        )
+    if prefetched_df is not None:
+        df = prefetched_df
+        metadata = prefetched_metadata or await analyze_schema(df)
+    else:
+        df, metadata = await _ensure_company_data(session)
+        if df is None:
+            return ChatResponse(
+                session_id=session_id,
+                response=metadata.get("error", "Failed to load company data."),
+                question_type="error",
+                company=session.company_name,
+                from_cache=False,
+                pipeline_steps=steps,
+                error=metadata.get("error"),
+            )
 
-    # ── Preprocess: correct typos then resolve follow-ups ────────────────────
     steps.append("correct_query")
     message, was_corrected = await correct_query(message)
     if was_corrected:
@@ -309,23 +329,21 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
     hint_msg = ""
 
     try:
-<<<<<<< HEAD
-        sql_queries = await generate_sql(message, classification, metadata, df)
-=======
-        sql_queries = await generate_sql(message, classification, metadata, df, previous_sql=session.last_successful_sql)
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
+        sql_queries = await generate_sql(
+            message,
+            classification,
+            metadata,
+            df,
+            previous_sql=session.last_successful_sql,
+        )
 
         steps.append("sql_execute")
         result_dfs = execute_multiple(sql_queries, df)
         result_df = merge_results(result_dfs)
 
-<<<<<<< HEAD
-=======
-        # Store last successful SQL for multi-turn context
         if not result_df.empty and sql_queries:
             session.set_last_sql(sql_queries[0])
 
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
         if result_df.empty and sql_queries:
             hint_msg = build_empty_hint(sql_queries[0], df, classification, metadata)
 
@@ -367,12 +385,14 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
             logger.error("compose_answer_error", error=str(e))
             response = "I'm sorry, I encountered an error composing the answer. Please try rephrasing your question."
 
-<<<<<<< HEAD
-=======
-    # Generate followups and chart hint in parallel with cache write
     followups = []
     chart_hint = None
-    if not result_df.empty and question_type not in ("error", "no_dataset", "switch_controlled", "company_set"):
+    if not result_df.empty and question_type not in (
+        "error",
+        "no_dataset",
+        "switch_controlled",
+        "company_set",
+    ):
         followups = await generate_followups(
             question=original_message,
             answer=response,
@@ -381,7 +401,6 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
         )
         chart_hint = suggest_chart_type(question_type, result_df, classification)
 
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
     if not result_df.empty:
         query_cache.set(
             session_id=session_id,
@@ -390,10 +409,9 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
             response=response,
         )
 
-    # Flag turn as error if result was empty+hint or compose failed
     is_error_turn = (result_df.empty and bool(hint_msg)) or question_type == "error"
     session.add_turn(
-        question=original_message,   # store original so history stays readable
+        question=original_message,
         answer=response,
         question_type=question_type,
         is_error=is_error_turn,
@@ -406,11 +424,8 @@ async def handle_message(session_id: str, message: str) -> ChatResponse:
         company=session.company_name,
         from_cache=False,
         pipeline_steps=steps,
-<<<<<<< HEAD
-=======
         suggested_followups=followups,
         chart_hint=chart_hint,
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
     )
 
 
@@ -423,12 +438,37 @@ async def _ensure_company_data(session: SessionState) -> tuple[Optional[pd.DataF
     if not company_name:
         return None, {"error": NO_DATASET_MESSAGE}
 
+    role = str(session.role or "").lower()
+    is_admin = role in {"admin", "developer"}
+    loader = get_supabase_loader()
+
+    # Non-admin users must be filtered in Supabase query itself (no full-data cache path).
+    if not is_admin:
+        if not session.employee_code:
+            return None, {"error": "User identity is incomplete."}
+        try:
+            raw_df = loader.fetch_employee_data(company_name, session.employee_code)
+        except ValueError as e:
+            return None, {"error": str(e)}
+        except Exception as e:
+            logger.error(
+                "supabase_fetch_employee_error",
+                company=company_name,
+                employee_code=session.employee_code,
+                error=str(e),
+            )
+            return None, {"error": f"Failed to load data for '{company_name}': {e}"}
+
+        df = clean_dataframe(raw_df)
+        metadata = await analyze_schema(df)
+        return df, metadata
+
     company_cache = get_company_cache()
     cached = company_cache.get(company_name)
     if cached:
-        return cached
+        cached_df, cached_metadata = cached
+        return cached_df, cached_metadata
 
-    loader = get_supabase_loader()
     try:
         raw_df = loader.fetch_company_data(company_name)
     except ValueError as e:

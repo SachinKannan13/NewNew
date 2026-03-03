@@ -1,0 +1,268 @@
+{
+  "timestamp": "2026-03-03T08:18:04.168155+00:00",
+  "user_query": "Company: Qube\nQuestion type: aggregation\nUser asked: What is the Score of Career Health Lever\nAnswer summary (first 300 chars): Based on the analysis of Qube's survey data:\n\n## Career Health Lever Score\n\n**Average Score: 74.22**\n\nThis represents the overall Career Health Lever performance across all respondents in the Qube dataset. \n\n### Context\n- The Career Health Lever score of 74.22 indicates a **moderate-to-good** perfor\n\nGenerate 3 follow-up questions:",
+  "supabase": {
+    "raw_response": [
+      {
+        "id": 59,
+        "created_at": "2026-03-03T08:17:19.508909+00:00",
+        "Questions": "hi",
+        "Answers": "Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, max_score: 100, response_count: 4340\n  Health Lever: Cultural health, avg_score: 78.30, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Organization Health, avg_score: 78.26, min_score: 0, max_score: 100, response_count: 13888\n  Health Lever: Physiological Health, avg_score: 76.83, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Mental Health, avg_score: 76.26, min_score: 0, max_score: 100, response_count: 8680\n  Health Lever: Social Health, avg_score: 76.24, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Career Health, avg_score: 74.22, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Holistic Growth, avg_score: 72.52, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Financial Health, avg_score: 63.94, min_score: 0, max_score: 100, response_count: 5208"
+      }
+    ],
+    "response_type": "APIResponse[TypeVar]",
+    "row_count": 1
+  },
+  "llm": {
+    "input": "SYSTEM:\nYou are a helpful assistant for a business analytics chatbot. Given the user's question and the answer just provided, generate exactly 3 short follow-up questions the user is most likely to ask next. Questions must be specific to the data and company context. Return ONLY a JSON array of 3 strings. No explanation. No markdown. Example: [\"Which department has the lowest score?\", \"Break it down by grade\", \"Show trend over time\"]\n\nMESSAGES:\n[{'role': 'user', 'content': \"Company: Qube\\nQuestion type: aggregation\\nUser asked: What is the Score of Career Health Lever\\nAnswer summary (first 300 chars): Based on the analysis of Qube's survey data:\\n\\n## Career Health Lever Score\\n\\n**Average Score: 74.22**\\n\\nThis represents the overall Career Health Lever performance across all respondents in the Qube dataset. \\n\\n### Context\\n- The Career Health Lever score of 74.22 indicates a **moderate-to-good** perfor\\n\\nGenerate 3 follow-up questions:\"}]",
+    "output": "```json\n[\"How does the Career Health score compare to other levers?\", \"What is the Career Health score by department?\", \"What are the lowest scoring questions within Career Health?\"]\n```",
+    "model": "claude-sonnet-4-5-20250929"
+  },
+  "cognitive_trace": {
+    "structural_analysis": {
+      "response_type": "APIResponse[TypeVar]",
+      "row_count": 1,
+      "columns": [
+        "id",
+        "created_at",
+        "Questions",
+        "Answers"
+      ],
+      "numeric_fields": [
+        "id"
+      ],
+      "categorical_fields": [
+        "created_at",
+        "Questions",
+        "Answers"
+      ]
+    },
+    "semantic_analysis": {
+      "metric_type": "numeric",
+      "domain": "employee engagement",
+      "aggregation_level": "department"
+    },
+    "prompt_analysis": {
+      "system_prompt": "You are a helpful assistant for a business analytics chatbot. Given the user's question and the answer just provided, generate exactly 3 short follow-up questions the user is most likely to ask next. Questions must be specific to the data and company context. Return ONLY a JSON array of 3 strings. No explanation. No markdown. Example: [\"Which department has the lowest score?\", \"Break it down by grade\", \"Show trend over time\"]",
+      "user_prompt": "Company: Qube\nQuestion type: aggregation\nUser asked: What is the Score of Career Health Lever\nAnswer summary (first 300 chars): Based on the analysis of Qube's survey data:\n\n## Career Health Lever Score\n\n**Average Score: 74.22**\n\nThis represents the overall Career Health Lever performance across all respondents in the Qube dataset. \n\n### Context\n- The Career Health Lever score of 74.22 indicates a **moderate-to-good** perfor\n\nGenerate 3 follow-up questions:",
+      "data_injected": {
+        "raw_response": [
+          {
+            "id": 59,
+            "created_at": "2026-03-03T08:17:19.508909+00:00",
+            "Questions": "hi",
+            "Answers": "Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, max_score: 100, response_count: 4340\n  Health Lever: Cultural health, avg_score: 78.30, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Organization Health, avg_score: 78.26, min_score: 0, max_score: 100, response_count: 13888\n  Health Lever: Physiological Health, avg_score: 76.83, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Mental Health, avg_score: 76.26, min_score: 0, max_score: 100, response_count: 8680\n  Health Lever: Social Health, avg_score: 76.24, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Career Health, avg_score: 74.22, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Holistic Growth, avg_score: 72.52, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Financial Health, avg_score: 63.94, min_score: 0, max_score: 100, response_count: 5208"
+          }
+        ],
+        "response_type": "APIResponse[TypeVar]",
+        "row_count": 1
+      },
+      "final_prompt": "SYSTEM:\nYou are a helpful assistant for a business analytics chatbot. Given the user's question and the answer just provided, generate exactly 3 short follow-up questions the user is most likely to ask next. Questions must be specific to the data and company context. Return ONLY a JSON array of 3 strings. No explanation. No markdown. Example: [\"Which department has the lowest score?\", \"Break it down by grade\", \"Show trend over time\"]\n\nMESSAGES:\n[{'role': 'user', 'content': \"Company: Qube\\nQuestion type: aggregation\\nUser asked: What is the Score of Career Health Lever\\nAnswer summary (first 300 chars): Based on the analysis of Qube's survey data:\\n\\n## Career Health Lever Score\\n\\n**Average Score: 74.22**\\n\\nThis represents the overall Career Health Lever performance across all respondents in the Qube dataset. \\n\\n### Context\\n- The Career Health Lever score of 74.22 indicates a **moderate-to-good** perfor\\n\\nGenerate 3 follow-up questions:\"}]"
+    },
+    "transformation_detection": {
+      "operations_detected": [
+        "ranking",
+        "comparison",
+        "min detection",
+        "grouping",
+        "sorting"
+      ]
+    },
+    "metric_reconstruction": {
+      "mean_id": 59.0,
+      "max_id": 59.0,
+      "min_id": 59.0,
+      "variance_id": 0.0,
+      "ranking": [
+        {
+          "created_at": "2026-03-03T08:17:19.508909+00:00",
+          "id": 59.0
+        }
+      ],
+      "ranking_basis": {
+        "category_field": "created_at",
+        "metric_field": "id"
+      }
+    },
+    "justification_mapping": {
+      "mappings": [
+        {
+          "statement": "\", \"What are the lowest scoring questions within Career Health",
+          "supported_by": {
+            "created_at": "2026-03-03T08:17:19.508909+00:00",
+            "id": 59.0
+          }
+        }
+      ]
+    },
+    "reasoning_trace": {
+      "steps": [
+        "LLM detected numeric fields in Supabase response.",
+        "LLM detected categorical grouping fields.",
+        "LLM interpreted primary metric type as numeric.",
+        "LLM inferred aggregation level around department.",
+        "LLM likely applied ranking.",
+        "LLM likely applied comparison.",
+        "LLM likely applied min detection.",
+        "LLM likely applied grouping.",
+        "LLM likely applied sorting.",
+        "Independent metric reconstruction produced ranked results for validation."
+      ]
+    },
+    "derivation_trace": {
+      "mathematical_operations": [
+        "mean",
+        "mode",
+        "sum",
+        "ranking formula",
+        "min/max detection"
+      ],
+      "formulas_detected": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "mode",
+          "formula_expression": "mode(values)",
+          "result": [
+            59.0
+          ],
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            59.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-03T08:17:19.508909+00:00",
+              "id": 59.0
+            }
+          ]
+        }
+      ],
+      "formula_reconstructions": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "mode",
+          "formula_expression": "mode(values)",
+          "result": [
+            59.0
+          ],
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            59.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-03T08:17:19.508909+00:00",
+              "id": 59.0
+            }
+          ]
+        }
+      ],
+      "logical_derivations": [
+        {
+          "logic_type": "min_detection",
+          "formula_expression": "min(values)",
+          "result": 59.0
+        }
+      ],
+      "inference_rules": [],
+      "derivation_confidence": [
+        {
+          "formula": "mean",
+          "confidence": 0.98
+        },
+        {
+          "formula": "mode",
+          "confidence": 0.92
+        },
+        {
+          "formula": "sum",
+          "confidence": 0.55
+        },
+        {
+          "formula": "ranking formula",
+          "confidence": 0.97
+        },
+        {
+          "formula": "min/max detection",
+          "confidence": 0.9
+        }
+      ]
+    }
+  }
+}

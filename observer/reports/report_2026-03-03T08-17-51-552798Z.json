@@ -1,0 +1,251 @@
+{
+  "timestamp": "2026-03-03T08:17:51.551728+00:00",
+  "user_query": "Table summary: Employee wellness survey responses with health scores across multiple dimensions, demographics, and organizational attributes.\nAvailable columns: Email ID, employee_code, Employee Name, Response ID, Gender, DOB, Generation, DOJ, Tenure, Tenure Bucket, Department, Designation, Business Unit, Location, Question, User Response, Score, Statement, Health Lever, Category, User Response Value, Score_dup, Theme, Grade, State, IsActive, HOD Name, Reporting Manager, Sub-Department, IsActive1, Gen_New, Year of Born, Age, Tenurity Years(y), Year of Joining, New HOD, New Manager\n\nQuestion: What is the Score of Career Health Lever?",
+  "supabase": {
+    "raw_response": [
+      {
+        "id": 59,
+        "created_at": "2026-03-03T08:17:19.508909+00:00",
+        "Questions": "hi",
+        "Answers": "Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, max_score: 100, response_count: 4340\n  Health Lever: Cultural health, avg_score: 78.30, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Organization Health, avg_score: 78.26, min_score: 0, max_score: 100, response_count: 13888\n  Health Lever: Physiological Health, avg_score: 76.83, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Mental Health, avg_score: 76.26, min_score: 0, max_score: 100, response_count: 8680\n  Health Lever: Social Health, avg_score: 76.24, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Career Health, avg_score: 74.22, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Holistic Growth, avg_score: 72.52, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Financial Health, avg_score: 63.94, min_score: 0, max_score: 100, response_count: 5208"
+      }
+    ],
+    "response_type": "APIResponse[TypeVar]",
+    "row_count": 1
+  },
+  "llm": {
+    "input": "SYSTEM:\nYou are a question classifier for an employee survey analytics chatbot.\n\nClassify the user's question into exactly one of these types:\n- simple: Basic factual question about data\n- aggregation: Average, sum, count, group by\n- calculation: Computed metric, score calculation\n- count: How many, number of\n- list: List all values of a column\n- ranking: Best, worst, top N, bottom N\n- comparison: Compare A vs B, differences, gaps\n- single_intent: One clear analytical goal, deep analysis of one topic\n- multi_intent: Multiple analytical goals in one question\n- trend: Over time, monthly, yearly\n- distribution: Spread, histogram, buckets\n- analytics: Deep analytical patterns and findings\n- insights: Key findings, drivers, patterns\n- recommendations: Action items, suggestions\n\nReturn ONLY valid JSON — no markdown, no explanation:\n{\n  \"question_type\": \"<type>\",\n  \"intent\": \"<one-sentence description of the analytical goal>\",\n  \"requires_web_search\": true/false,\n  \"aggregation\": \"<AVG|SUM|COUNT|MIN|MAX|null>\",\n  \"dimensions\": [\"<column names likely needed>\"],\n  \"metric\": \"<primary metric column or null>\",\n  \"filters\": [],\n  \"complexity\": \"<simple|medium|complex>\"\n}\n\nMESSAGES:\n[{'role': 'user', 'content': 'Table summary: Employee wellness survey responses with health scores across multiple dimensions, demographics, and organizational attributes.\\nAvailable columns: Email ID, employee_code, Employee Name, Response ID, Gender, DOB, Generation, DOJ, Tenure, Tenure Bucket, Department, Designation, Business Unit, Location, Question, User Response, Score, Statement, Health Lever, Category, User Response Value, Score_dup, Theme, Grade, State, IsActive, HOD Name, Reporting Manager, Sub-Department, IsActive1, Gen_New, Year of Born, Age, Tenurity Years(y), Year of Joining, New HOD, New Manager\\n\\nQuestion: What is the Score of Career Health Lever?'}]",
+    "output": "```json\n{\n  \"question_type\": \"aggregation\",\n  \"intent\": \"Calculate the average score for the Career Health Lever category\",\n  \"requires_web_search\": false,\n  \"aggregation\": \"AVG\",\n  \"dimensions\": [\"Health Lever\"],\n  \"metric\": \"Score\",\n  \"filters\": [\n    {\n      \"column\": \"Health Lever\",\n      \"operator\": \"equals\",\n      \"value\": \"Career\"\n    }\n  ],\n  \"complexity\": \"simple\"\n}\n```",
+    "model": "claude-sonnet-4-5-20250929"
+  },
+  "cognitive_trace": {
+    "structural_analysis": {
+      "response_type": "APIResponse[TypeVar]",
+      "row_count": 1,
+      "columns": [
+        "id",
+        "created_at",
+        "Questions",
+        "Answers"
+      ],
+      "numeric_fields": [
+        "id"
+      ],
+      "categorical_fields": [
+        "created_at",
+        "Questions",
+        "Answers"
+      ]
+    },
+    "semantic_analysis": {
+      "metric_type": "numeric",
+      "domain": "employee engagement",
+      "aggregation_level": "department"
+    },
+    "prompt_analysis": {
+      "system_prompt": "You are a question classifier for an employee survey analytics chatbot.\n\nClassify the user's question into exactly one of these types:\n- simple: Basic factual question about data\n- aggregation: Average, sum, count, group by\n- calculation: Computed metric, score calculation\n- count: How many, number of\n- list: List all values of a column\n- ranking: Best, worst, top N, bottom N\n- comparison: Compare A vs B, differences, gaps\n- single_intent: One clear analytical goal, deep analysis of one topic\n- multi_intent: Multiple analytical goals in one question\n- trend: Over time, monthly, yearly\n- distribution: Spread, histogram, buckets\n- analytics: Deep analytical patterns and findings\n- insights: Key findings, drivers, patterns\n- recommendations: Action items, suggestions\n\nReturn ONLY valid JSON — no markdown, no explanation:\n{\n  \"question_type\": \"<type>\",\n  \"intent\": \"<one-sentence description of the analytical goal>\",\n  \"requires_web_search\": true/false,\n  \"aggregation\": \"<AVG|SUM|COUNT|MIN|MAX|null>\",\n  \"dimensions\": [\"<column names likely needed>\"],\n  \"metric\": \"<primary metric column or null>\",\n  \"filters\": [],\n  \"complexity\": \"<simple|medium|complex>\"\n}",
+      "user_prompt": "Table summary: Employee wellness survey responses with health scores across multiple dimensions, demographics, and organizational attributes.\nAvailable columns: Email ID, employee_code, Employee Name, Response ID, Gender, DOB, Generation, DOJ, Tenure, Tenure Bucket, Department, Designation, Business Unit, Location, Question, User Response, Score, Statement, Health Lever, Category, User Response Value, Score_dup, Theme, Grade, State, IsActive, HOD Name, Reporting Manager, Sub-Department, IsActive1, Gen_New, Year of Born, Age, Tenurity Years(y), Year of Joining, New HOD, New Manager\n\nQuestion: What is the Score of Career Health Lever?",
+      "data_injected": {
+        "raw_response": [
+          {
+            "id": 59,
+            "created_at": "2026-03-03T08:17:19.508909+00:00",
+            "Questions": "hi",
+            "Answers": "Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, max_score: 100, response_count: 4340\n  Health Lever: Cultural health, avg_score: 78.30, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Organization Health, avg_score: 78.26, min_score: 0, max_score: 100, response_count: 13888\n  Health Lever: Physiological Health, avg_score: 76.83, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Mental Health, avg_score: 76.26, min_score: 0, max_score: 100, response_count: 8680\n  Health Lever: Social Health, avg_score: 76.24, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Career Health, avg_score: 74.22, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Holistic Growth, avg_score: 72.52, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Financial Health, avg_score: 63.94, min_score: 0, max_score: 100, response_count: 5208"
+          }
+        ],
+        "response_type": "APIResponse[TypeVar]",
+        "row_count": 1
+      },
+      "final_prompt": "SYSTEM:\nYou are a question classifier for an employee survey analytics chatbot.\n\nClassify the user's question into exactly one of these types:\n- simple: Basic factual question about data\n- aggregation: Average, sum, count, group by\n- calculation: Computed metric, score calculation\n- count: How many, number of\n- list: List all values of a column\n- ranking: Best, worst, top N, bottom N\n- comparison: Compare A vs B, differences, gaps\n- single_intent: One clear analytical goal, deep analysis of one topic\n- multi_intent: Multiple analytical goals in one question\n- trend: Over time, monthly, yearly\n- distribution: Spread, histogram, buckets\n- analytics: Deep analytical patterns and findings\n- insights: Key findings, drivers, patterns\n- recommendations: Action items, suggestions\n\nReturn ONLY valid JSON — no markdown, no explanation:\n{\n  \"question_type\": \"<type>\",\n  \"intent\": \"<one-sentence description of the analytical goal>\",\n  \"requires_web_search\": true/false,\n  \"aggregation\": \"<AVG|SUM|COUNT|MIN|MAX|null>\",\n  \"dimensions\": [\"<column names likely needed>\"],\n  \"metric\": \"<primary metric column or null>\",\n  \"filters\": [],\n  \"complexity\": \"<simple|medium|complex>\"\n}\n\nMESSAGES:\n[{'role': 'user', 'content': 'Table summary: Employee wellness survey responses with health scores across multiple dimensions, demographics, and organizational attributes.\\nAvailable columns: Email ID, employee_code, Employee Name, Response ID, Gender, DOB, Generation, DOJ, Tenure, Tenure Bucket, Department, Designation, Business Unit, Location, Question, User Response, Score, Statement, Health Lever, Category, User Response Value, Score_dup, Theme, Grade, State, IsActive, HOD Name, Reporting Manager, Sub-Department, IsActive1, Gen_New, Year of Born, Age, Tenurity Years(y), Year of Joining, New HOD, New Manager\\n\\nQuestion: What is the Score of Career Health Lever?'}]"
+    },
+    "transformation_detection": {
+      "operations_detected": [
+        "averaging",
+        "ranking",
+        "sorting"
+      ]
+    },
+    "metric_reconstruction": {
+      "mean_id": 59.0,
+      "max_id": 59.0,
+      "min_id": 59.0,
+      "variance_id": 0.0,
+      "ranking": [
+        {
+          "created_at": "2026-03-03T08:17:19.508909+00:00",
+          "id": 59.0
+        }
+      ],
+      "ranking_basis": {
+        "category_field": "created_at",
+        "metric_field": "id"
+      }
+    },
+    "justification_mapping": {
+      "mappings": []
+    },
+    "reasoning_trace": {
+      "steps": [
+        "LLM detected numeric fields in Supabase response.",
+        "LLM detected categorical grouping fields.",
+        "LLM interpreted primary metric type as numeric.",
+        "LLM inferred aggregation level around department.",
+        "LLM likely applied averaging.",
+        "LLM likely applied ranking.",
+        "LLM likely applied sorting.",
+        "Independent metric reconstruction produced ranked results for validation."
+      ]
+    },
+    "derivation_trace": {
+      "mathematical_operations": [
+        "mean",
+        "sum",
+        "difference",
+        "ratio calculation",
+        "ranking formula",
+        "min/max detection"
+      ],
+      "formulas_detected": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            59.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-03T08:17:19.508909+00:00",
+              "id": 59.0
+            }
+          ]
+        }
+      ],
+      "formula_reconstructions": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            59.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-03T08:17:19.508909+00:00",
+              "id": 59.0
+            }
+          ]
+        }
+      ],
+      "logical_derivations": [
+        {
+          "logic_type": "max_detection",
+          "formula_expression": "max(values)",
+          "result": 59.0
+        },
+        {
+          "logic_type": "min_detection",
+          "formula_expression": "min(values)",
+          "result": 59.0
+        },
+        {
+          "logic_type": "threshold_comparison",
+          "formula_expression": "value comparator threshold",
+          "result": "detected"
+        }
+      ],
+      "inference_rules": [],
+      "derivation_confidence": [
+        {
+          "formula": "mean",
+          "confidence": 0.98
+        },
+        {
+          "formula": "sum",
+          "confidence": 0.55
+        },
+        {
+          "formula": "difference",
+          "confidence": 0.55
+        },
+        {
+          "formula": "ratio calculation",
+          "confidence": 0.55
+        },
+        {
+          "formula": "ranking formula",
+          "confidence": 0.97
+        },
+        {
+          "formula": "min/max detection",
+          "confidence": 0.9
+        }
+      ]
+    }
+  }
+}

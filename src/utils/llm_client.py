@@ -1,6 +1,8 @@
 import json
 from typing import Any, Optional
+
 import anthropic
+
 from src.config.settings import get_settings
 from src.utils.logger import get_logger
 from src.utils.text_utils import extract_json_block, strip_markdown_fences
@@ -55,9 +57,6 @@ class LLMClient:
             logger.error("llm_api_error", status=e.status_code, error=str(e))
             raise
 
-<<<<<<< HEAD
-=======
-
     async def stream_complete(
         self,
         system: str,
@@ -80,7 +79,6 @@ class LLMClient:
             logger.error("llm_stream_error", error=str(e))
             raise
 
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
     async def complete_json(
         self,
         system: str,
@@ -105,14 +103,12 @@ class LLMClient:
         if parsed is not None:
             return parsed
 
-        # Attempt to extract first JSON object/array from mixed text.
         block = extract_json_block(text)
         if block:
             parsed = _safe_json_loads(block)
             if parsed is not None:
                 return parsed
 
-        # Final repair pass for minor truncation/brace imbalance.
         repaired = _repair_json_candidate(block or text)
         parsed = _safe_json_loads(repaired) if repaired else None
         if parsed is not None:
@@ -172,14 +168,12 @@ def _repair_json_candidate(text: str) -> str:
     start = min(start_positions)
     candidate = candidate[start:]
 
-    # Trim to likely JSON end.
     end_obj = candidate.rfind("}")
     end_arr = candidate.rfind("]")
     end = max(end_obj, end_arr)
     if end >= 0:
         candidate = candidate[: end + 1]
 
-    # Balance braces/brackets if response was truncated.
     open_obj = candidate.count("{")
     close_obj = candidate.count("}")
     if open_obj > close_obj:

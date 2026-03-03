@@ -2,12 +2,13 @@ import functools
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from typing import Optional
+
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
 
 SESSION_TIMEOUT_HOURS = 2
-MAX_HISTORY = 10  # increased from 5 to 10
+MAX_HISTORY = 10
 
 
 @dataclass
@@ -15,7 +16,7 @@ class ConversationTurn:
     question: str
     answer: str
     question_type: str
-    is_error: bool = False          # True when the answer was an error/failure
+    is_error: bool = False
     timestamp: datetime = field(default_factory=datetime.utcnow)
 
 
@@ -23,11 +24,10 @@ class ConversationTurn:
 class SessionState:
     session_id: str
     company_name: Optional[str] = None
+    employee_code: Optional[str] = None
+    role: Optional[str] = None
     awaiting_company: bool = False
-<<<<<<< HEAD
-=======
     last_successful_sql: Optional[str] = None
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
     conversation_history: list[ConversationTurn] = field(default_factory=list)
     created_at: datetime = field(default_factory=datetime.utcnow)
     last_active: datetime = field(default_factory=datetime.utcnow)
@@ -57,7 +57,6 @@ class SessionState:
             self.conversation_history = self.conversation_history[-MAX_HISTORY:]
 
     def get_history_dicts(self) -> list[dict]:
-        """All turns including errors — used for full context."""
         return [
             {
                 "question": t.question,
@@ -69,10 +68,6 @@ class SessionState:
         ]
 
     def get_successful_history_dicts(self) -> list[dict]:
-        """
-        Only turns that produced a real answer (no errors).
-        Used for follow-up resolution so errors don't break context.
-        """
         return [
             {
                 "question": t.question,
@@ -83,22 +78,18 @@ class SessionState:
             if not t.is_error
         ]
 
-<<<<<<< HEAD
-=======
     def set_last_sql(self, sql: str) -> None:
-        """Store the last successful SQL for multi-turn context."""
         self.last_successful_sql = sql
 
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
+    def set_identity(self, employee_code: str, role: str) -> None:
+        self.employee_code = employee_code
+        self.role = role
+
     def switch_company(self, new_company: str) -> None:
-        """Reset history and state when user switches to a new company."""
         old = self.company_name
         self.company_name = new_company
         self.conversation_history = []
-<<<<<<< HEAD
-=======
         self.last_successful_sql = None
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
         self.awaiting_company = False
         logger.info(
             "session_company_switch",

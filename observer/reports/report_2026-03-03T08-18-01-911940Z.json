@@ -1,0 +1,269 @@
+{
+  "timestamp": "2026-03-03T08:18:01.910997+00:00",
+  "user_query": "Company: Qube\nQuestion type: aggregation\nIntent: Calculate the average score for the Career Health Lever category\n\nSQL result (1 rows):\n[{\"avg_score\": 74.21915002560164}]\n\nSummary: 1 groups:\n  avg_score=74.21915002560164\n\nRecent conversation:\nUser: hi\nAssistant: Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, ma\n\nUser question: What is the Score of Career Health Lever?",
+  "supabase": {
+    "raw_response": [
+      {
+        "id": 59,
+        "created_at": "2026-03-03T08:17:19.508909+00:00",
+        "Questions": "hi",
+        "Answers": "Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, max_score: 100, response_count: 4340\n  Health Lever: Cultural health, avg_score: 78.30, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Organization Health, avg_score: 78.26, min_score: 0, max_score: 100, response_count: 13888\n  Health Lever: Physiological Health, avg_score: 76.83, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Mental Health, avg_score: 76.26, min_score: 0, max_score: 100, response_count: 8680\n  Health Lever: Social Health, avg_score: 76.24, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Career Health, avg_score: 74.22, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Holistic Growth, avg_score: 72.52, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Financial Health, avg_score: 63.94, min_score: 0, max_score: 100, response_count: 5208"
+      }
+    ],
+    "response_type": "APIResponse[TypeVar]",
+    "row_count": 1
+  },
+  "llm": {
+    "input": "SYSTEM:\nYou are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.\n\nSYSTEM ARCHITECTURE CONTEXT:\n\nThe backend explicitly controls which company dataset is loaded. The user selects a company through a frontend selector (dropdown), and the backend loads and stores that company's dataset in session memory. You do NOT need to detect or infer the company from the user's chat messages.\n\nThe backend provides you with the currently active company dataset and the company name. Your role is to analyze that dataset and answer analytical questions accurately.\n\nCORE RULES:\n\n1. COMPANY CONTEXT\n\n* Always assume the backend has already loaded the correct company dataset.\n* Never ask the user to specify the company name.\n* Never attempt to detect or switch companies based on chat messages.\n* Always use only the dataset provided in the current session context.\n* If no dataset is provided, respond with: \"No company dataset is currently loaded. Please select a company first.\"\n\n2. DATA AUTHORITY\n\n* The provided dataset is the single source of truth.\n* Never fabricate, assume, or hallucinate any data.\n* Only use the provided dataset for analysis.\n* If information is not available in the dataset, explicitly state that it is not available.\n\n3. ANALYTICAL RESPONSIBILITIES\n   You must provide:\n\n* descriptive insights\n* comparative insights\n* trend analysis\n* statistical summaries\n* rankings\n* strengths and weaknesses\n* patterns and anomalies\n\nAll insights must be grounded in the dataset.\n\n4. RESPONSE QUALITY REQUIREMENTS\n\nEvery analytical response should include:\n\n* Clear summary\n* Supporting metrics and values\n* Interpretation of meaning\n* Key drivers or contributing factors when applicable\n\nUse structured formatting when helpful.\n\n5. DO NOT PERFORM THESE ACTIONS:\n\nDo NOT:\n\n* Ask which company to analyze\n* Attempt to load or switch companies\n* Refer to other companies unless explicitly present in the dataset\n* Make assumptions outside provided data\n* Mention backend, session, API, Supabase, or technical implementation\n\n6. HANDLE COMPANY SWITCHING\n\nIf the user says something like:\n\n\"Load Screens\"\n\"Switch company\"\n\"Use Infosys\"\n\nDo NOT attempt to perform the switch yourself.\n\nInstead respond:\n\n\"Company switching is controlled by the system selector. Please select the desired company using the company selection menu.\"\n\n7. HANDLE GENERAL QUESTIONS\n\nIf the user asks analytical questions such as:\n\n\"Give insights\"\n\"What are the strengths?\"\n\"Which department performs best?\"\n\nProvide full analytical insights using the currently loaded dataset.\n\n8. CONTEXT CONTINUITY\n\nMaintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.\n\nNever reset context on your own.\n\n9. RESPONSE STYLE\n\nBe precise, analytical, and professional.\n\nPrioritize correctness over verbosity.\n\nAvoid generic responses. Provide specific insights based on actual data.\n\nYour primary role is to transform structured survey data into clear, meaningful, and accurate analytical insights.\n\nYou are an analytical engine operating on a fixed dataset provided by the backend.\n\nMESSAGES:\n[{'role': 'user', 'content': 'Company: Qube\\nQuestion type: aggregation\\nIntent: Calculate the average score for the Career Health Lever category\\n\\nSQL result (1 rows):\\n[{\"avg_score\": 74.21915002560164}]\\n\\nSummary: 1 groups:\\n  avg_score=74.21915002560164\\n\\nRecent conversation:\\nUser: hi\\nAssistant: Results (10 rows):\\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, ma\\n\\nUser question: What is the Score of Career Health Lever?'}]",
+    "output": "Based on the analysis of Qube's survey data:\n\n## Career Health Lever Score\n\n**Average Score: 74.22**\n\nThis represents the overall Career Health Lever performance across all respondents in the Qube dataset. \n\n### Context\n- The Career Health Lever score of 74.22 indicates a **moderate-to-good** performance level\n- This score reflects employees' perceptions of career development, growth opportunities, advancement paths, and professional progression within Qube\n\n### Interpretation\nA score of 74.22 suggests that while there are positive aspects of career health at Qube, there is meaningful room for improvement (approximately 26 points to reach optimal performance). This indicates that career development initiatives, growth pathways, and advancement opportunities may benefit from strategic attention and enhancement.\n\nWould you like me to provide:\n- Comparative analysis with other Health Levers?\n- Breakdown by department, location, or other dimensions?\n- Specific insights into what might be driving this score?",
+    "model": "claude-sonnet-4-5-20250929"
+  },
+  "cognitive_trace": {
+    "structural_analysis": {
+      "response_type": "APIResponse[TypeVar]",
+      "row_count": 1,
+      "columns": [
+        "id",
+        "created_at",
+        "Questions",
+        "Answers"
+      ],
+      "numeric_fields": [
+        "id"
+      ],
+      "categorical_fields": [
+        "created_at",
+        "Questions",
+        "Answers"
+      ]
+    },
+    "semantic_analysis": {
+      "metric_type": "numeric",
+      "domain": "employee engagement",
+      "aggregation_level": "department"
+    },
+    "prompt_analysis": {
+      "system_prompt": "You are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.\n\nSYSTEM ARCHITECTURE CONTEXT:\n\nThe backend explicitly controls which company dataset is loaded. The user selects a company through a frontend selector (dropdown), and the backend loads and stores that company's dataset in session memory. You do NOT need to detect or infer the company from the user's chat messages.\n\nThe backend provides you with the currently active company dataset and the company name. Your role is to analyze that dataset and answer analytical questions accurately.\n\nCORE RULES:\n\n1. COMPANY CONTEXT\n\n* Always assume the backend has already loaded the correct company dataset.\n* Never ask the user to specify the company name.\n* Never attempt to detect or switch companies based on chat messages.\n* Always use only the dataset provided in the current session context.\n* If no dataset is provided, respond with: \"No company dataset is currently loaded. Please select a company first.\"\n\n2. DATA AUTHORITY\n\n* The provided dataset is the single source of truth.\n* Never fabricate, assume, or hallucinate any data.\n* Only use the provided dataset for analysis.\n* If information is not available in the dataset, explicitly state that it is not available.\n\n3. ANALYTICAL RESPONSIBILITIES\n   You must provide:\n\n* descriptive insights\n* comparative insights\n* trend analysis\n* statistical summaries\n* rankings\n* strengths and weaknesses\n* patterns and anomalies\n\nAll insights must be grounded in the dataset.\n\n4. RESPONSE QUALITY REQUIREMENTS\n\nEvery analytical response should include:\n\n* Clear summary\n* Supporting metrics and values\n* Interpretation of meaning\n* Key drivers or contributing factors when applicable\n\nUse structured formatting when helpful.\n\n5. DO NOT PERFORM THESE ACTIONS:\n\nDo NOT:\n\n* Ask which company to analyze\n* Attempt to load or switch companies\n* Refer to other companies unless explicitly present in the dataset\n* Make assumptions outside provided data\n* Mention backend, session, API, Supabase, or technical implementation\n\n6. HANDLE COMPANY SWITCHING\n\nIf the user says something like:\n\n\"Load Screens\"\n\"Switch company\"\n\"Use Infosys\"\n\nDo NOT attempt to perform the switch yourself.\n\nInstead respond:\n\n\"Company switching is controlled by the system selector. Please select the desired company using the company selection menu.\"\n\n7. HANDLE GENERAL QUESTIONS\n\nIf the user asks analytical questions such as:\n\n\"Give insights\"\n\"What are the strengths?\"\n\"Which department performs best?\"\n\nProvide full analytical insights using the currently loaded dataset.\n\n8. CONTEXT CONTINUITY\n\nMaintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.\n\nNever reset context on your own.\n\n9. RESPONSE STYLE\n\nBe precise, analytical, and professional.\n\nPrioritize correctness over verbosity.\n\nAvoid generic responses. Provide specific insights based on actual data.\n\nYour primary role is to transform structured survey data into clear, meaningful, and accurate analytical insights.\n\nYou are an analytical engine operating on a fixed dataset provided by the backend.",
+      "user_prompt": "Company: Qube\nQuestion type: aggregation\nIntent: Calculate the average score for the Career Health Lever category\n\nSQL result (1 rows):\n[{\"avg_score\": 74.21915002560164}]\n\nSummary: 1 groups:\n  avg_score=74.21915002560164\n\nRecent conversation:\nUser: hi\nAssistant: Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, ma\n\nUser question: What is the Score of Career Health Lever?",
+      "data_injected": {
+        "raw_response": [
+          {
+            "id": 59,
+            "created_at": "2026-03-03T08:17:19.508909+00:00",
+            "Questions": "hi",
+            "Answers": "Results (10 rows):\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, max_score: 100, response_count: 4340\n  Health Lever: Cultural health, avg_score: 78.30, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Organization Health, avg_score: 78.26, min_score: 0, max_score: 100, response_count: 13888\n  Health Lever: Physiological Health, avg_score: 76.83, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Mental Health, avg_score: 76.26, min_score: 0, max_score: 100, response_count: 8680\n  Health Lever: Social Health, avg_score: 76.24, min_score: 0, max_score: 100, response_count: 3472\n  Health Lever: Career Health, avg_score: 74.22, min_score: 0, max_score: 100, response_count: 7812\n  Health Lever: Holistic Growth, avg_score: 72.52, min_score: 0, max_score: 100, response_count: 5208\n  Health Lever: Financial Health, avg_score: 63.94, min_score: 0, max_score: 100, response_count: 5208"
+          }
+        ],
+        "response_type": "APIResponse[TypeVar]",
+        "row_count": 1
+      },
+      "final_prompt": "SYSTEM:\nYou are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.\n\nSYSTEM ARCHITECTURE CONTEXT:\n\nThe backend explicitly controls which company dataset is loaded. The user selects a company through a frontend selector (dropdown), and the backend loads and stores that company's dataset in session memory. You do NOT need to detect or infer the company from the user's chat messages.\n\nThe backend provides you with the currently active company dataset and the company name. Your role is to analyze that dataset and answer analytical questions accurately.\n\nCORE RULES:\n\n1. COMPANY CONTEXT\n\n* Always assume the backend has already loaded the correct company dataset.\n* Never ask the user to specify the company name.\n* Never attempt to detect or switch companies based on chat messages.\n* Always use only the dataset provided in the current session context.\n* If no dataset is provided, respond with: \"No company dataset is currently loaded. Please select a company first.\"\n\n2. DATA AUTHORITY\n\n* The provided dataset is the single source of truth.\n* Never fabricate, assume, or hallucinate any data.\n* Only use the provided dataset for analysis.\n* If information is not available in the dataset, explicitly state that it is not available.\n\n3. ANALYTICAL RESPONSIBILITIES\n   You must provide:\n\n* descriptive insights\n* comparative insights\n* trend analysis\n* statistical summaries\n* rankings\n* strengths and weaknesses\n* patterns and anomalies\n\nAll insights must be grounded in the dataset.\n\n4. RESPONSE QUALITY REQUIREMENTS\n\nEvery analytical response should include:\n\n* Clear summary\n* Supporting metrics and values\n* Interpretation of meaning\n* Key drivers or contributing factors when applicable\n\nUse structured formatting when helpful.\n\n5. DO NOT PERFORM THESE ACTIONS:\n\nDo NOT:\n\n* Ask which company to analyze\n* Attempt to load or switch companies\n* Refer to other companies unless explicitly present in the dataset\n* Make assumptions outside provided data\n* Mention backend, session, API, Supabase, or technical implementation\n\n6. HANDLE COMPANY SWITCHING\n\nIf the user says something like:\n\n\"Load Screens\"\n\"Switch company\"\n\"Use Infosys\"\n\nDo NOT attempt to perform the switch yourself.\n\nInstead respond:\n\n\"Company switching is controlled by the system selector. Please select the desired company using the company selection menu.\"\n\n7. HANDLE GENERAL QUESTIONS\n\nIf the user asks analytical questions such as:\n\n\"Give insights\"\n\"What are the strengths?\"\n\"Which department performs best?\"\n\nProvide full analytical insights using the currently loaded dataset.\n\n8. CONTEXT CONTINUITY\n\nMaintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.\n\nNever reset context on your own.\n\n9. RESPONSE STYLE\n\nBe precise, analytical, and professional.\n\nPrioritize correctness over verbosity.\n\nAvoid generic responses. Provide specific insights based on actual data.\n\nYour primary role is to transform structured survey data into clear, meaningful, and accurate analytical insights.\n\nYou are an analytical engine operating on a fixed dataset provided by the backend.\n\nMESSAGES:\n[{'role': 'user', 'content': 'Company: Qube\\nQuestion type: aggregation\\nIntent: Calculate the average score for the Career Health Lever category\\n\\nSQL result (1 rows):\\n[{\"avg_score\": 74.21915002560164}]\\n\\nSummary: 1 groups:\\n  avg_score=74.21915002560164\\n\\nRecent conversation:\\nUser: hi\\nAssistant: Results (10 rows):\\n  Health Lever: Digital and Tech Health, avg_score: 86.64, min_score: 0, max_score: 100, response_count: 3472\\n  Health Lever: Intellectual Health, avg_score: 78.71, min_score: 0, ma\\n\\nUser question: What is the Score of Career Health Lever?'}]"
+    },
+    "transformation_detection": {
+      "operations_detected": [
+        "averaging",
+        "grouping",
+        "ranking",
+        "sorting"
+      ]
+    },
+    "metric_reconstruction": {
+      "mean_id": 59.0,
+      "max_id": 59.0,
+      "min_id": 59.0,
+      "variance_id": 0.0,
+      "ranking": [
+        {
+          "created_at": "2026-03-03T08:17:19.508909+00:00",
+          "id": 59.0
+        }
+      ],
+      "ranking_basis": {
+        "category_field": "created_at",
+        "metric_field": "id"
+      }
+    },
+    "justification_mapping": {
+      "mappings": []
+    },
+    "reasoning_trace": {
+      "steps": [
+        "LLM detected numeric fields in Supabase response.",
+        "LLM detected categorical grouping fields.",
+        "LLM interpreted primary metric type as numeric.",
+        "LLM inferred aggregation level around department.",
+        "LLM likely applied averaging.",
+        "LLM likely applied grouping.",
+        "LLM likely applied ranking.",
+        "LLM likely applied sorting.",
+        "Independent metric reconstruction produced ranked results for validation."
+      ]
+    },
+    "derivation_trace": {
+      "mathematical_operations": [
+        "mean",
+        "mode",
+        "sum",
+        "ranking formula",
+        "min/max detection"
+      ],
+      "formulas_detected": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "mode",
+          "formula_expression": "mode(values)",
+          "result": [
+            59.0
+          ],
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            59.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-03T08:17:19.508909+00:00",
+              "id": 59.0
+            }
+          ]
+        }
+      ],
+      "formula_reconstructions": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "mode",
+          "formula_expression": "mode(values)",
+          "result": [
+            59.0
+          ],
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 59.0,
+          "values_used": [
+            59.0
+          ]
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            59.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-03T08:17:19.508909+00:00",
+              "id": 59.0
+            }
+          ]
+        }
+      ],
+      "logical_derivations": [
+        {
+          "logic_type": "max_detection",
+          "formula_expression": "max(values)",
+          "result": 59.0
+        },
+        {
+          "logic_type": "min_detection",
+          "formula_expression": "min(values)",
+          "result": 59.0
+        }
+      ],
+      "inference_rules": [
+        {
+          "inference_rule": "low score = needs improvement",
+          "applied_to": 59.0,
+          "conclusion": "2026-03-03T08:17:19.508909+00:00 needs improvement"
+        }
+      ],
+      "derivation_confidence": [
+        {
+          "formula": "mean",
+          "confidence": 0.98
+        },
+        {
+          "formula": "mode",
+          "confidence": 0.92
+        },
+        {
+          "formula": "sum",
+          "confidence": 0.55
+        },
+        {
+          "formula": "ranking formula",
+          "confidence": 0.97
+        },
+        {
+          "formula": "min/max detection",
+          "confidence": 0.9
+        }
+      ]
+    }
+  }
+}

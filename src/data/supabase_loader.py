@@ -78,6 +78,45 @@ class SupabaseLoader:
 
         return df
 
+    def fetch_employee_data(self, table_name: str, employee_code: str) -> pd.DataFrame:
+        """
+        Fetch only rows for one employee from a company table.
+        Uses the exact DB column name: "Employee Code".
+        """
+        logger.info("supabase_fetch_employee_start", table=table_name, employee_code=employee_code)
+        try:
+            try:
+                code_value = int(str(employee_code).strip())
+            except (ValueError, TypeError):
+                code_value = employee_code
+
+            response = (
+                self._client.table(table_name)
+                .select("*")
+                .eq("Employee Code", code_value)
+                .execute()
+            )
+        except Exception as e:
+            error_str = str(e).lower()
+            if "does not exist" in error_str or "relation" in error_str or "undefined" in error_str:
+                raise ValueError(
+                    f"No data found for company '{table_name}'. "
+                    "Please check the company name."
+                )
+            raise
+
+        if not response.data:
+            raise ValueError("No data found for your employee account in this company.")
+
+        df = pd.DataFrame(response.data)
+        logger.info(
+            "supabase_fetch_employee_complete",
+            table=table_name,
+            employee_code=employee_code,
+            total_rows=len(df),
+        )
+        return df
+
     def list_public_tables(self) -> list[str]:
         """
         List available company tables from Supabase via RPC get_all_tables.

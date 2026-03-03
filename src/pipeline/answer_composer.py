@@ -1,10 +1,7 @@
-<<<<<<< HEAD
-from typing import Any
-=======
-import json
 from typing import Any, AsyncGenerator, Optional
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
+
 import pandas as pd
+
 from src.utils.llm_client import get_llm_client
 from src.utils.logger import get_logger
 from src.utils.text_utils import extract_numbers_from_text
@@ -127,8 +124,13 @@ async def compose_answer(
     """
     question_type = classification.get("question_type", "simple")
     prompt = _build_prompt(
-        question, classification, result_df, web_context,
-        conversation_history, company_name, question_type,
+        question,
+        classification,
+        result_df,
+        web_context,
+        conversation_history,
+        company_name,
+        question_type,
     )
 
     llm = get_llm_client()
@@ -139,7 +141,6 @@ async def compose_answer(
         temperature=0.1,
     )
 
-    # Grounding validation
     if not _is_grounded(answer, result_df, question_type):
         logger.warning("answer_not_grounded", question_type=question_type)
         return _deterministic_answer(question_type, result_df)
@@ -156,14 +157,10 @@ def _build_prompt(
     company_name: str,
     question_type: str,
 ) -> str:
-    # SQL result as JSON (max 50 rows)
     result_rows = result_df.head(50).to_dict(orient="records")
     result_json = _safe_json(result_rows)
-
-    # Structured fallback summary
     fallback_summary = _build_structured_summary(result_df, question_type)
 
-    # Last 3 conversation exchanges
     history_str = ""
     if conversation_history:
         last_3 = conversation_history[-3:]
@@ -198,10 +195,10 @@ def _build_prompt(
 def _safe_json(data: list[dict]) -> str:
     """Convert a list of dicts to a JSON string, truncated if very long."""
     import json
+
     try:
         raw = json.dumps(data, default=str, ensure_ascii=False)
         if len(raw) > 8000:
-            # Truncate to first 30 rows
             raw = json.dumps(data[:30], default=str, ensure_ascii=False)
             raw += "\n... (truncated)"
         return raw
@@ -216,7 +213,6 @@ def _build_structured_summary(result_df: pd.DataFrame, question_type: str) -> st
 
     rows = len(result_df)
     cols = result_df.columns.tolist()
-
     numeric_cols = result_df.select_dtypes(include=["number"]).columns.tolist()
 
     if question_type in ("ranking", "aggregation", "calculation"):
@@ -226,16 +222,16 @@ def _build_structured_summary(result_df: pd.DataFrame, question_type: str) -> st
             lines.append("  " + ", ".join(row_parts))
         return "\n".join(lines)
 
-    elif question_type == "count":
+    if question_type == "count":
         if rows == 1 and len(cols) == 1:
             return f"Count: {result_df.iloc[0, 0]}"
         return f"{rows} rows returned."
 
-    elif question_type == "list":
+    if question_type == "list":
         values = result_df.iloc[:, 0].tolist()
         return f"Values: {', '.join(str(v) for v in values[:20])}"
 
-    elif numeric_cols:
+    if numeric_cols:
         stats = result_df[numeric_cols].describe().to_dict()
         return str(stats)[:500]
 
@@ -251,18 +247,16 @@ def _is_grounded(answer: str, result_df: pd.DataFrame, question_type: str) -> bo
     2. For non-analytical types: numbers in answer appear in result_df
     """
     if result_df.empty:
-        return True  # Nothing to ground against
+        return True
 
     answer_lower = answer.lower()
 
-    # Check string values
     str_cols = result_df.select_dtypes(include=["object"]).columns
     for col in str_cols:
         for val in result_df[col].dropna().unique()[:30]:
             if isinstance(val, str) and len(val) > 2 and val.lower() in answer_lower:
                 return True
 
-    # Check numeric values
     numeric_cols = result_df.select_dtypes(include=["number"]).columns
     answer_numbers = set(extract_numbers_from_text(answer))
     if answer_numbers:
@@ -278,7 +272,6 @@ def _is_grounded(answer: str, result_df: pd.DataFrame, question_type: str) -> bo
                 except (ValueError, TypeError):
                     pass
 
-    # If no values matched but answer is non-trivial, allow it for analytical types
     if question_type in ("insights", "analytics", "recommendations"):
         return len(answer) > 100
 
@@ -302,27 +295,25 @@ def _deterministic_answer(
             lines.append(f"{i}. {row_str}")
         return "\n".join(lines)
 
-    elif question_type == "count":
+    if question_type == "count":
         if len(cols) == 1 and len(result_df) == 1:
             return f"The count is: {result_df.iloc[0, 0]}"
         return f"Query returned {len(result_df)} rows."
 
-    elif question_type == "list":
+    if question_type == "list":
         values = result_df.iloc[:, 0].dropna().tolist()
         return "Values: " + ", ".join(str(v) for v in values[:20])
 
-    elif question_type == "comparison":
+    if question_type == "comparison":
         lines = []
         for _, row in result_df.iterrows():
             lines.append(" | ".join(f"{c}: {_fmt(row[c])}" for c in cols))
         return "\n".join(lines)
 
-    else:
-        # Generic tabular answer
-        lines = [f"Results ({len(result_df)} rows):"]
-        for _, row in result_df.head(15).iterrows():
-            lines.append("  " + ", ".join(f"{c}: {_fmt(row[c])}" for c in cols[:5]))
-        return "\n".join(lines)
+    lines = [f"Results ({len(result_df)} rows):"]
+    for _, row in result_df.head(15).iterrows():
+        lines.append("  " + ", ".join(f"{c}: {_fmt(row[c])}" for c in cols[:5]))
+    return "\n".join(lines)
 
 
 def _fmt(val) -> str:
@@ -336,11 +327,7 @@ def _fmt(val) -> str:
         return f"{f:.2f}"
     except (ValueError, TypeError):
         return str(val)
-<<<<<<< HEAD
-=======
 
-
-# ── Streaming Answer ──────────────────────────────────────────────────────────
 
 async def stream_answer(
     question: str,
@@ -353,8 +340,13 @@ async def stream_answer(
     """Stream the answer token by token for real-time display."""
     question_type = classification.get("question_type", "simple")
     prompt = _build_prompt(
-        question, classification, result_df, web_context,
-        conversation_history, company_name, question_type,
+        question,
+        classification,
+        result_df,
+        web_context,
+        conversation_history,
+        company_name,
+        question_type,
     )
     llm = get_llm_client()
     async for chunk in llm.stream_complete(
@@ -365,8 +357,6 @@ async def stream_answer(
     ):
         yield chunk
 
-
-# ── Suggested Follow-ups ──────────────────────────────────────────────────────
 
 _FOLLOWUP_SYSTEM = (
     "You are a helpful assistant for a business analytics chatbot. "
@@ -408,8 +398,6 @@ async def generate_followups(
         return []
 
 
-# ── Chart Hint ────────────────────────────────────────────────────────────────
-
 def suggest_chart_type(
     question_type: str,
     result_df: pd.DataFrame,
@@ -417,7 +405,6 @@ def suggest_chart_type(
 ) -> Optional[dict]:
     """
     Return a chart hint dict based on question type and result shape.
-    Returns None if no chart is appropriate.
 
     Shape: { "type": "bar"|"pie"|"line"|"table", "x": col, "y": col, "title": str }
     """
@@ -434,25 +421,26 @@ def suggest_chart_type(
     y_col = numeric_cols[0]
     x_col = str_cols[0] if str_cols else cols[0]
 
-    # Line chart: time-series
-    date_col = next((c for c in cols if any(k in c.lower() for k in ["date", "month", "year", "time", "period"])), None)
+    date_col = next(
+        (
+            c
+            for c in cols
+            if any(k in c.lower() for k in ["date", "month", "year", "time", "period"])
+        ),
+        None,
+    )
     if date_col and len(result_df) > 3:
         return {"type": "line", "x": date_col, "y": y_col, "title": f"{y_col} over time"}
 
-    # Pie chart: small number of categories (2-6), percentage/distribution questions
     if question_type in ("distribution", "percentage", "breakdown") or (
         len(result_df) <= 6 and question_type in ("ranking", "aggregation", "comparison")
     ):
         return {"type": "pie", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
 
-    # Bar chart: rankings, comparisons, aggregations
     if question_type in ("ranking", "aggregation", "comparison", "calculation"):
         return {"type": "bar", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
 
-    # Table: multi-column results or list types
     if len(cols) >= 3 or question_type in ("list", "filter"):
         return {"type": "table", "x": x_col, "y": y_col, "title": "Results"}
 
-    # Default bar
     return {"type": "bar", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
->>>>>>> ac3f07e (Updated chatbot logic and improvements)
