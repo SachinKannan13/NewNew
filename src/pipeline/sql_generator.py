@@ -37,6 +37,41 @@ When a user asks about a score (highest score, lowest score, average score, scor
 - NEVER return raw individual Score rows
 - Pattern: SELECT "Dim", AVG(CAST("Score" AS REAL)) AS avg_score FROM dataset GROUP BY "Dim" ORDER BY avg_score DESC
 
+LOWEST / WORST / MINIMUM RULE (critical):
+When a user asks "which is the lowest", "worst performing", "least score", "minimum score",
+"which needs the most attention", "bottom department", or any similar question:
+- ALWAYS return ALL groups with their scores, ordered ASC (lowest first)
+- NEVER use a MIN() subquery that returns only 1 row
+- NEVER use LIMIT 1 unless the user explicitly says "give me only one" or "single lowest"
+- This applies to ALL dimensions: departments, teams, grades, roles, locations - everything
+- Correct pattern:
+    SELECT "Dept", AVG(CAST("Score" AS REAL)) AS avg_score
+    FROM dataset
+    GROUP BY "Dept"
+    ORDER BY avg_score ASC;
+- Wrong pattern (never do this):
+    SELECT "Dept" FROM dataset WHERE "Score" = (SELECT MIN("Score") FROM dataset);
+
+HIGHEST / BEST / MAXIMUM RULE (same logic):
+- ALWAYS return ALL groups ordered DESC (highest first)
+- NEVER use a MAX() subquery that returns only 1 row
+- NEVER use LIMIT 1 unless user explicitly asks for a single result
+- Correct pattern:
+    SELECT "Dept", AVG(CAST("Score" AS REAL)) AS avg_score
+    FROM dataset
+    GROUP BY "Dept"
+    ORDER BY avg_score DESC;
+
+LIMIT RULE:
+- Only add LIMIT N when the user explicitly asks for "top N", "bottom N", "top 5", etc.
+- For "which is the lowest/highest" with no N specified: NO LIMIT - return all groups
+- For "top performing departments": LIMIT 10 is reasonable
+- For "lowest scoring department": NO LIMIT - return all departments so context is complete
+
+COUNT RULE:
+- For "how many employees", "how many respondents": SELECT COUNT(*) AS total_count FROM dataset;
+- For "how many per department": SELECT "Dept", COUNT(*) AS count FROM dataset GROUP BY "Dept" ORDER BY count DESC;
+
 Return ONLY the SQL query. No explanation, no markdown.
 For multi-intent, use ---SQL_BREAK--- between each query."""
 
@@ -70,6 +105,12 @@ async def generate_sql(
     sql_text = strip_markdown_fences(sql_text)
     queries = [q.strip() for q in sql_text.split("---SQL_BREAK---") if q.strip()]
 
+    # If LLM returned nothing, go straight to rule-based fallback
+    if not queries:
+        logger.warning("sql_llm_returned_empty", question=question[:100])
+        fallback = _rule_based_sql(question_type, classification, metadata, columns)
+        return [fallback] if fallback else []
+
     validated = []
     for sql in queries:
         ok, error = _validate_columns(sql, columns)
@@ -86,7 +127,10 @@ async def generate_sql(
                     validated.append(fallback)
 
     if not validated:
-        validated = ["SELECT * FROM dataset LIMIT 100;"]
+        # All LLM-generated queries failed validation — use rule-based fallback
+        logger.warning("sql_all_queries_failed_validation_using_rule_fallback", question=question[:100])
+        fallback = _rule_based_sql(question_type, classification, metadata, columns)
+        validated = [fallback] if fallback else ["SELECT * FROM dataset LIMIT 100;"]
 
     return validated
 
@@ -174,9 +218,14 @@ IMPORTANT REMINDERS:
                 "\n\nFor score/metric questions: "
                 f'SELECT "dim_col", AVG(CAST("{primary_metric}" AS REAL)) AS avg_score '
                 'FROM dataset GROUP BY "dim_col" ORDER BY avg_score DESC;'
+                "\nDo NOT add LIMIT unless user explicitly asked for top/bottom N."
             )
     elif question_type == "ranking":
-        prompt += "\n\nRanking: GROUP BY dimension, AVG score, ORDER BY avg_score DESC/ASC, LIMIT 10."
+        prompt += (
+            "\n\nRanking: GROUP BY dimension, AVG score, ORDER BY avg_score DESC/ASC."
+            "\nFor 'lowest/worst/highest/best' with no N specified: NO LIMIT - return ALL groups."
+            "\nOnly use LIMIT N if user said 'top 5', 'bottom 3', etc."
+        )
     elif question_type == "comparison":
         prompt += "\n\nComparison: use CASE WHEN pivot to show values side-by-side with gap column."
     elif question_type == "multi_intent":
@@ -189,6 +238,7 @@ IMPORTANT REMINDERS:
         prompt += (
             "\n\nFor insights/recommendations: return aggregated scores grouped by all "
             "relevant dimensions. Include AVG, MIN, MAX, COUNT per group."
+            "\nDo NOT add LIMIT - return all groups so the full picture is visible."
         )
 
     return prompt
@@ -263,6 +313,20 @@ def _rule_based_sql(
     if primary_metric and primary_metric not in columns:
         primary_metric = None
     valid_dims = [d for d in primary_dims if d in columns]
+    intent = classification.get("intent", "").lower()
+
+    # Determine sort order from intent.
+    is_ascending = any(
+        k in intent
+        for k in ["lowest", "worst", "bottom", "minimum", "least", "needs attention"]
+    )
+    order = "ASC" if is_ascending else "DESC"
+
+    # Only add LIMIT if the user explicitly asked for "top N" or "bottom N".
+    import re
+
+    explicit_n = re.search(r"\b(?:top|bottom)\s+(\d+)\b", intent)
+    limit_clause = f"LIMIT {explicit_n.group(1)}" if explicit_n else ""
 
     if question_type in (
         "aggregation",
@@ -275,11 +339,9 @@ def _rule_based_sql(
     ):
         if primary_metric and valid_dims:
             dim = valid_dims[0]
-            order = "ASC" if any(
-                k in classification.get("intent", "").lower()
-                for k in ["lowest", "worst", "bottom", "minimum"]
-            ) else "DESC"
-            limit = "LIMIT 10" if question_type == "ranking" else ""
+            # For ranking, default to LIMIT 10 only if no explicit limit was requested.
+            if question_type == "ranking" and not limit_clause:
+                limit_clause = "LIMIT 10"
             return (
                 f'SELECT "{dim}", '
                 f'AVG(CAST("{primary_metric}" AS REAL)) AS avg_score, '
@@ -289,7 +351,7 @@ def _rule_based_sql(
                 "FROM dataset "
                 f'GROUP BY "{dim}" '
                 f"ORDER BY avg_score {order} "
-                f"{limit};"
+                f"{limit_clause};"
             ).strip()
         if primary_metric:
             return (
@@ -309,3 +371,4 @@ def _rule_based_sql(
             return f'SELECT DISTINCT "{dims[0]}" FROM dataset ORDER BY "{dims[0]}";'
 
     return "SELECT * FROM dataset LIMIT 50;"
+

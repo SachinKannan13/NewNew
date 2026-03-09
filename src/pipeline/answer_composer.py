@@ -8,6 +8,63 @@ from src.utils.text_utils import extract_numbers_from_text
 
 logger = get_logger(__name__)
 
+# ── Positive language rewriting ───────────────────────────────────────────────
+
+# Word/phrase replacements: negative → constructive/positive equivalent.
+# Applied as whole-word matches (case-insensitive) to avoid partial replacements.
+_POSITIVE_LANGUAGE_MAP: list[tuple[str, str]] = [
+    # Multi-word phrases first (most specific — checked before single words)
+    (r"\blow performance\b", "developing performance"),
+    (r"\bpoor performance\b", "performance with room to grow"),
+    (r"\bcritical issues?\b", "key focus area"),
+    (r"\bnot good\b", "has room for improvement"),
+    (r"\brecognition gap\b", "recognition opportunity"),
+    (r"\bretention risk\b", "retention opportunity"),
+    (r"\bcommunication breakdown\b", "communication gap"),
+    (r"\bunderperform(?:ing|s|ed)?\b", "performing below potential"),
+    # Single words
+    (r"\bbreakdown\b", "gap"),
+    (r"\bdiminish(?:es|ed|ing)?\b", "impacts"),
+    (r"\bfailure\b", "opportunity for improvement"),
+    (r"\bfailed\b", "needs attention"),
+    (r"\bfailing\b", "showing room for growth"),
+    (r"\bnegative\b", "below target"),
+    (r"\bpoor\b", "developing"),
+    (r"\bpoorly\b", "with room to grow"),
+    (r"\bbad\b", "below target"),
+    (r"\bweak\b", "developing"),
+    (r"\bweakness\b", "area for development"),
+    (r"\bweaknesses\b", "areas for development"),
+    (r"\bworst\b", "lowest-scoring"),
+    (r"\bproblematic\b", "an area to explore"),
+    (r"\bproblems\b", "challenges"),
+    (r"\bproblem\b", "challenge"),
+    (r"\balarming(?:ly)?\b", "notable"),
+    (r"\bconcerning\b", "worth noting"),
+    (r"\bdisengaged\b", "less connected"),
+    (r"\bdisengagement\b", "lower engagement"),
+    (r"\bdissatisfied\b", "less satisfied"),
+    (r"\bdissatisfaction\b", "lower satisfaction"),
+    (r"\breduces trust\b", "can impact trust"),
+    (r"\bunhappy\b", "less satisfied"),
+]
+
+
+def _rewrite_positive_language(text: str) -> str:
+    """Replace negative/harsh words with constructive alternatives."""
+    import re
+    result = text
+    for pattern, replacement in _POSITIVE_LANGUAGE_MAP:
+        # Use a replacer to preserve sentence capitalization
+        def _replace(m: re.Match, repl: str = replacement) -> str:
+            original = m.group(0)
+            if original[0].isupper():
+                return repl[0].upper() + repl[1:]
+            return repl
+        result = re.sub(pattern, _replace, result, flags=re.IGNORECASE)
+    return result
+
+
 _SYSTEM_PROMPT = """You are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.
 
 SYSTEM ARCHITECTURE CONTEXT:
@@ -41,7 +98,7 @@ CORE RULES:
 * trend analysis
 * statistical summaries
 * rankings
-* strengths and weaknesses
+* strengths and areas for development
 * patterns and anomalies
 
 All insights must be grounded in the dataset.
@@ -57,7 +114,27 @@ Every analytical response should include:
 
 Use structured formatting when helpful.
 
-5. DO NOT PERFORM THESE ACTIONS:
+5. LANGUAGE AND TONE — CRITICAL RULE
+
+Always use constructive, positive, and solution-oriented language.
+
+NEVER use harsh or negative words. Instead use these alternatives:
+- "failure" → "opportunity for improvement"
+- "failed" → "needs attention"
+- "negative" → "below target" or "lower than expected"
+- "poor" → "developing" or "has room to grow"
+- "bad" → "below expectations"
+- "weak" / "weakness" → "developing" / "area for development"
+- "worst" → "most in need of attention"
+- "problem" → "challenge"
+- "alarming" → "worth noting"
+- "underperforming" → "performing below potential"
+- "disengaged" → "less connected"
+- "dissatisfied" → "less satisfied"
+
+Frame all findings as actionable insights, not judgments.
+
+6. DO NOT PERFORM THESE ACTIONS:
 
 Do NOT:
 
@@ -66,8 +143,9 @@ Do NOT:
 * Refer to other companies unless explicitly present in the dataset
 * Make assumptions outside provided data
 * Mention backend, session, API, Supabase, or technical implementation
+* Use harsh, negative, or discouraging language
 
-6. HANDLE COMPANY SWITCHING
+7. HANDLE COMPANY SWITCHING
 
 If the user says something like:
 
@@ -81,7 +159,7 @@ Instead respond:
 
 "Company switching is controlled by the system selector. Please select the desired company using the company selection menu."
 
-7. HANDLE GENERAL QUESTIONS
+8. HANDLE GENERAL QUESTIONS
 
 If the user asks analytical questions such as:
 
@@ -91,21 +169,40 @@ If the user asks analytical questions such as:
 
 Provide full analytical insights using the currently loaded dataset.
 
-8. CONTEXT CONTINUITY
+9. CONTEXT CONTINUITY
 
 Maintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.
 
 Never reset context on your own.
 
-9. RESPONSE STYLE
+10. RESPONSE STYLE - TONE AND DIRECTNESS RULES
 
-Be precise, analytical, and professional.
+Be precise, analytical, and professional. Think like a senior HR consultant presenting findings to leadership.
 
-Prioritize correctness over verbosity.
+DIRECTNESS - CRITICAL:
+When data is present in the result, state findings as direct facts. Do NOT hedge.
 
-Avoid generic responses. Provide specific insights based on actual data.
+BANNED hedging phrases (never use these):
+- "may", "might", "could" - e.g. NEVER say "employees may lack clarity"
+- "appears to", "seems to", "seems like"
+- "possibly", "perhaps", "it is possible that"
+- "it seems", "it appears", "it looks like"
+- "might be", "could be", "may be"
+- "suggests that employees might"
+- "potentially", "presumably"
 
-Your primary role is to transform structured survey data into clear, meaningful, and accurate analytical insights.
+CORRECT tone examples:
+- "Employees report limited clarity on benefits accessibility (0% score)"
+- "Communication scores 0% - employees are not informed about organizational changes"
+- "Career development scores 44.4% - growth pathways need strengthening"
+
+RULE: If the data shows a score or value, state it directly with the number. Numbers speak for themselves. Do not soften them with "may" or "appears".
+
+Only use hedging when the data genuinely does NOT contain the answer - in that case, explicitly say "This information is not available in the current dataset."
+
+Prioritize correctness over verbosity. Avoid generic responses. Every insight must reference a specific data point.
+
+Your primary role is to transform structured survey data into clear, direct, and accurate analytical insights that help leadership take action.
 
 You are an analytical engine operating on a fixed dataset provided by the backend."""
 
@@ -143,9 +240,9 @@ async def compose_answer(
 
     if not _is_grounded(answer, result_df, question_type):
         logger.warning("answer_not_grounded", question_type=question_type)
-        return _deterministic_answer(question_type, result_df)
+        return _rewrite_positive_language(_deterministic_answer(question_type, result_df))
 
-    return answer
+    return _rewrite_positive_language(answer)
 
 
 def _build_prompt(
@@ -359,12 +456,23 @@ async def stream_answer(
 
 
 _FOLLOWUP_SYSTEM = (
-    "You are a helpful assistant for a business analytics chatbot. "
-    "Given the user's question and the answer just provided, generate exactly 3 "
-    "short follow-up questions the user is most likely to ask next. "
-    "Questions must be specific to the data and company context. "
-    "Return ONLY a JSON array of 3 strings. No explanation. No markdown. "
-    'Example: ["Which department has the lowest score?", "Break it down by grade", "Show trend over time"]'
+    "You are a follow-up question generator for a business analytics chatbot. "
+    "Your job is to suggest exactly 3 follow-up questions the user is MOST LIKELY to ask next, "
+    "based strictly on the question they just asked and the answer they received.\n\n"
+    "STRICT RULES:\n"
+    "1. Every follow-up MUST be a natural continuation of the SPECIFIC question asked — "
+    "not a generic analytics question.\n"
+    "2. Use the actual entity names, departments, scores, or metrics mentioned in the answer.\n"
+    "3. Typical continuations: drill down deeper, compare with another dimension, "
+    "ask about a specific item from the ranking/list, ask for the opposite end, "
+    "ask why a pattern exists, or ask for action items on the result.\n"
+    "4. Do NOT suggest questions that are completely unrelated to what was just discussed.\n"
+    "5. Keep questions short (under 12 words each), conversational, and specific.\n\n"
+    "Return ONLY a JSON array of 3 strings. No explanation. No markdown.\n"
+    'Example for a question about department scores: '
+    '["Why does Engineering score higher than Operations?", '
+    '"Break down Engineering scores by grade", '
+    '"Which team in Operations needs the most support?"]'
 )
 
 
@@ -373,22 +481,41 @@ async def generate_followups(
     answer: str,
     company_name: str,
     question_type: str,
+    result_df: pd.DataFrame = None,
 ) -> list[str]:
-    """Generate 3 suggested follow-up questions based on the Q&A."""
+    """Generate 3 suggested follow-up questions tightly anchored to the Q&A."""
     try:
         llm = get_llm_client()
+
+        # Extract key entities from the result_df to ground follow-ups in real data
+        entity_context = ""
+        if result_df is not None and not result_df.empty:
+            str_cols = result_df.select_dtypes(include=["object"]).columns.tolist()
+            num_cols = result_df.select_dtypes(include=["number"]).columns.tolist()
+            entities = []
+            for col in str_cols[:2]:
+                vals = result_df[col].dropna().unique().tolist()[:6]
+                entities.append(f"{col}: {', '.join(str(v) for v in vals)}")
+            if num_cols:
+                col = num_cols[0]
+                entities.append(
+                    f"{col} range: {result_df[col].min():.2f} – {result_df[col].max():.2f}"
+                )
+            entity_context = "\nData entities in result:\n" + "\n".join(entities)
+
         prompt = (
             f"Company: {company_name}\n"
             f"Question type: {question_type}\n"
-            f"User asked: {question}\n"
-            f"Answer summary (first 300 chars): {answer[:300]}\n\n"
-            "Generate 3 follow-up questions:"
+            f"User's question: {question}\n"
+            f"Answer (first 500 chars): {answer[:500]}"
+            f"{entity_context}\n\n"
+            "Generate 3 follow-up questions that directly continue from this specific question and answer:"
         )
         result = await llm.complete_json(
             system=_FOLLOWUP_SYSTEM,
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=200,
-            temperature=0.3,
+            max_tokens=250,
+            temperature=0.2,
         )
         if isinstance(result, list) and len(result) >= 1:
             return [str(q) for q in result[:3]]
@@ -444,3 +571,4 @@ def suggest_chart_type(
         return {"type": "table", "x": x_col, "y": y_col, "title": "Results"}
 
     return {"type": "bar", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
+

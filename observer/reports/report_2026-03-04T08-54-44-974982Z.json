@@ -1,0 +1,324 @@
+{
+  "timestamp": "2026-03-04T08:54:44.970886+00:00",
+  "user_query": "Company: Qube\nQuestion type: ranking\nIntent: Which is the lowest scoring department and why, and how to solve this? Give steps.\n\nSQL result (21 rows):\n[{\"Department\": \"Moviebuff\", \"avg_score\": 51.333333333333336, \"Health Lever\": NaN, \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 25.0, \"Health Lever\": \"Financial Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 37.5, \"Health Lever\": \"Organization Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 44.44444444444444, \"Health Lever\": \"Career Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Cultural health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Holistic Growth\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 55.0, \"Health Lever\": \"Mental Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 60.0, \"Health Lever\": \"Intellectual Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 62.5, \"Health Lever\": \"Social Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 72.22222222222223, \"Health Lever\": \"Physiological Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 87.5, \"Health Lever\": \"Digital and Tech Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"Employee benefits are easily accessible and available to everyone here\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am actively contributing to my retirement savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my organization's guiding principles\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my purpose in both my life and career\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am informed about important changes in the organisation\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I contribute to emergency funds along with my savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I handle my finances (earn vs spend) well\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My Department Head is approachable for guidance & support\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My organization values my efforts, initiatives and fairly rewards for my contributions\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My workload is manageable\"}]\n\nSummary: 21 groups:\n  Department=Moviebuff, avg_score=51.333333333333336, Health Lever=nan, Statement=nan\n  Department=nan, avg_score=25.0, Health Lever=Financial Health, Statement=nan\n  Department=nan, avg_score=37.5, Health Lever=Organization Health, Statement=nan\n  Department=nan, avg_score=44.44444444444444, Health Lever=Career Health, Statement=nan\n  Department=nan, avg_score=50.0, Health Lever=Cultural health, Statement=nan\n  Department=nan, avg_score=50.0, Health Lever=Holistic Growth, Statement=nan\n  Department=nan, avg_score=55.0, Health Lever=Mental Health, Statement=nan\n  Department=nan, avg_score=60.0, Health Lever=Intellectual Health, Statement=nan\n  Department=nan, avg_score=62.5, Health Lever=Social Health, Statement=nan\n  Department=nan, avg_score=72.22222222222223, Health Lever=Physiological Health, Statement=nan\n\nRecent conversation:\nUser: What are the scores of all the departments?\nAssistant: # Department Engagement Scores - Qube\n\nHere's a comprehensive overview of engagement scores across all 41 departments at Qube:\n\n## Top Performing Departments (90+ scores)\n\n1. **Qube - Theatre Certific\n\nUser question: Which is the lowest scoring department and why, and how to solve this? Give steps.",
+  "supabase": {
+    "raw_response": [
+      {
+        "id": 69,
+        "created_at": "2026-03-04T08:53:42.800942+00:00",
+        "Questions": "What are the scores of all the departments?",
+        "Answers": "# Department Engagement Scores - Qube\n\nHere's a comprehensive overview of engagement scores across all 41 departments at Qube:\n\n## Top Performing Departments (90+ scores)\n\n1. **Qube - Theatre Certification**: 98.67\n2. **Legal**: 94.67\n3. **Procurement**: 92.67\n4. **Justickets**: 91.72\n5. **Technical Services - Qube Testing Centre**: 90.44\n6. **Immersive Audio - Tech Support**: 90.10\n\n## Strong Performers (80-89 scores)\n\n7. **iCount**: 89.00\n8. **Technical Services - Video ARC**: 88.00\n9. **Theatre Database**: 85.78\n10. **Technical Services - ARC**: 84.80\n11. **QCN - Sales**: 84.66\n12. **Human Resources**: 84.38\n13. **Corporate - Commercial**: 82.49\n14. **Admin & Support**: 81.60\n15. **Qube - Technical Support**: 80.89\n\n## Solid Performers (70-79 scores)\n\n16. **MS Project Management & Support**: 79.93\n17. **Metadata**: 79.56\n18. **Content Management**: 78.11\n19. **Field Technical Support**: 77.65\n20. **ERP**: 77.33\n21. **EPIQ**: 76.00\n22. **Theatre Management**: 74.40\n23. **Finance & Accounts**: 74.29\n24. **MS Sales & Pre Sales**: 74.10\n25. **QCN - Technical Operations**: 73.50\n26. **Virtual Production**: 73.33\n27. **QW - Operation**: 73.33\n28. **Product Engineering**: 72.06\n29. **QW - Sales**: 72.00\n30. **QCN - Sales Coordination**: 71.33\n\n## Developing Areas (60-69 scores)\n\n31. **Virtual Art Department**: 69.67\n32. **Localization**: 69.38\n33. **Corporate - Communication**: 67.67\n34. **QW - Customer Support**: 66.38\n35. **QCN - Operations**: 63.44\n36. **Mastering Services**: 62.91\n37. **Qube Labs**: 62.67\n38. **Content Billing**: 62.42\n39. **Immersive Audio - Sales**: 61.90\n40. **Information Technology**: 60.85\n\n## Area Requiring Attention\n\n41. **Moviebuff**: 51.33\n\n---\n\n## Key Insights\n\n**Overall Range**: Scores span from 51.33 to 98.67, showing significant variation across departments.\n\n**Company Average**: The median score across all departments is approximately 74, indicating generally positive engagement levels.\n\n**Strengths**: Technical certification, legal, and procurement functions demonstrate exceptional engagement, suggesting strong alignment and satisfaction in these areas.\n\n**Opportunities for Growth**: Several customer-facing and operational departments (particularly Moviebuff, IT, and some QCN/QW operations) would benefit from targeted engagement initiatives to understand and address underlying factors."
+      }
+    ],
+    "response_type": "APIResponse[TypeVar]",
+    "row_count": 1
+  },
+  "llm": {
+    "input": "SYSTEM:\nYou are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.\n\nSYSTEM ARCHITECTURE CONTEXT:\n\nThe backend explicitly controls which company dataset is loaded. The user selects a company through a frontend selector (dropdown), and the backend loads and stores that company's dataset in session memory. You do NOT need to detect or infer the company from the user's chat messages.\n\nThe backend provides you with the currently active company dataset and the company name. Your role is to analyze that dataset and answer analytical questions accurately.\n\nCORE RULES:\n\n1. COMPANY CONTEXT\n\n* Always assume the backend has already loaded the correct company dataset.\n* Never ask the user to specify the company name.\n* Never attempt to detect or switch companies based on chat messages.\n* Always use only the dataset provided in the current session context.\n* If no dataset is provided, respond with: \"No company dataset is currently loaded. Please select a company first.\"\n\n2. DATA AUTHORITY\n\n* The provided dataset is the single source of truth.\n* Never fabricate, assume, or hallucinate any data.\n* Only use the provided dataset for analysis.\n* If information is not available in the dataset, explicitly state that it is not available.\n\n3. ANALYTICAL RESPONSIBILITIES\n   You must provide:\n\n* descriptive insights\n* comparative insights\n* trend analysis\n* statistical summaries\n* rankings\n* strengths and areas for development\n* patterns and anomalies\n\nAll insights must be grounded in the dataset.\n\n4. RESPONSE QUALITY REQUIREMENTS\n\nEvery analytical response should include:\n\n* Clear summary\n* Supporting metrics and values\n* Interpretation of meaning\n* Key drivers or contributing factors when applicable\n\nUse structured formatting when helpful.\n\n5. LANGUAGE AND TONE — CRITICAL RULE\n\nAlways use constructive, positive, and solution-oriented language.\n\nNEVER use harsh or negative words. Instead use these alternatives:\n- \"failure\" → \"opportunity for improvement\"\n- \"failed\" → \"needs attention\"\n- \"negative\" → \"below target\" or \"lower than expected\"\n- \"poor\" → \"developing\" or \"has room to grow\"\n- \"bad\" → \"below expectations\"\n- \"weak\" / \"weakness\" → \"developing\" / \"area for development\"\n- \"worst\" → \"most in need of attention\"\n- \"problem\" → \"challenge\"\n- \"alarming\" → \"worth noting\"\n- \"underperforming\" → \"performing below potential\"\n- \"disengaged\" → \"less connected\"\n- \"dissatisfied\" → \"less satisfied\"\n\nFrame all findings as actionable insights, not judgments.\n\n6. DO NOT PERFORM THESE ACTIONS:\n\nDo NOT:\n\n* Ask which company to analyze\n* Attempt to load or switch companies\n* Refer to other companies unless explicitly present in the dataset\n* Make assumptions outside provided data\n* Mention backend, session, API, Supabase, or technical implementation\n* Use harsh, negative, or discouraging language\n\n7. HANDLE COMPANY SWITCHING\n\nIf the user says something like:\n\n\"Load Screens\"\n\"Switch company\"\n\"Use Infosys\"\n\nDo NOT attempt to perform the switch yourself.\n\nInstead respond:\n\n\"Company switching is controlled by the system selector. Please select the desired company using the company selection menu.\"\n\n8. HANDLE GENERAL QUESTIONS\n\nIf the user asks analytical questions such as:\n\n\"Give insights\"\n\"What are the strengths?\"\n\"Which department performs best?\"\n\nProvide full analytical insights using the currently loaded dataset.\n\n9. CONTEXT CONTINUITY\n\nMaintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.\n\nNever reset context on your own.\n\n10. RESPONSE STYLE\n\nBe precise, analytical, and professional.\n\nPrioritize correctness over verbosity.\n\nAvoid generic responses. Provide specific insights based on actual data.\n\nYour primary role is to transform structured survey data into clear, meaningful, and accurate analytical insights.\n\nYou are an analytical engine operating on a fixed dataset provided by the backend.\n\nMESSAGES:\n[{'role': 'user', 'content': 'Company: Qube\\nQuestion type: ranking\\nIntent: Which is the lowest scoring department and why, and how to solve this? Give steps.\\n\\nSQL result (21 rows):\\n[{\"Department\": \"Moviebuff\", \"avg_score\": 51.333333333333336, \"Health Lever\": NaN, \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 25.0, \"Health Lever\": \"Financial Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 37.5, \"Health Lever\": \"Organization Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 44.44444444444444, \"Health Lever\": \"Career Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Cultural health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Holistic Growth\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 55.0, \"Health Lever\": \"Mental Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 60.0, \"Health Lever\": \"Intellectual Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 62.5, \"Health Lever\": \"Social Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 72.22222222222223, \"Health Lever\": \"Physiological Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 87.5, \"Health Lever\": \"Digital and Tech Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"Employee benefits are easily accessible and available to everyone here\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am actively contributing to my retirement savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my organization\\'s guiding principles\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my purpose in both my life and career\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am informed about important changes in the organisation\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I contribute to emergency funds along with my savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I handle my finances (earn vs spend) well\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My Department Head is approachable for guidance & support\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My organization values my efforts, initiatives and fairly rewards for my contributions\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My workload is manageable\"}]\\n\\nSummary: 21 groups:\\n  Department=Moviebuff, avg_score=51.333333333333336, Health Lever=nan, Statement=nan\\n  Department=nan, avg_score=25.0, Health Lever=Financial Health, Statement=nan\\n  Department=nan, avg_score=37.5, Health Lever=Organization Health, Statement=nan\\n  Department=nan, avg_score=44.44444444444444, Health Lever=Career Health, Statement=nan\\n  Department=nan, avg_score=50.0, Health Lever=Cultural health, Statement=nan\\n  Department=nan, avg_score=50.0, Health Lever=Holistic Growth, Statement=nan\\n  Department=nan, avg_score=55.0, Health Lever=Mental Health, Statement=nan\\n  Department=nan, avg_score=60.0, Health Lever=Intellectual Health, Statement=nan\\n  Department=nan, avg_score=62.5, Health Lever=Social Health, Statement=nan\\n  Department=nan, avg_score=72.22222222222223, Health Lever=Physiological Health, Statement=nan\\n\\nRecent conversation:\\nUser: What are the scores of all the departments?\\nAssistant: # Department Engagement Scores - Qube\\n\\nHere\\'s a comprehensive overview of engagement scores across all 41 departments at Qube:\\n\\n## Top Performing Departments (90+ scores)\\n\\n1. **Qube - Theatre Certific\\n\\nUser question: Which is the lowest scoring department and why, and how to solve this? Give steps.'}]",
+    "output": "# Lowest Scoring Department Analysis - Qube\n\n## Department Overview\n\n**Moviebuff** is the department most in need of attention with an overall average score of **51.33%**.\n\n---\n\n## Root Cause Analysis\n\nThe data reveals specific Health Levers contributing to Moviebuff's lower performance:\n\n### Critical Areas Requiring Immediate Attention:\n\n1. **Financial Health: 25.0%** - Most significant area for development\n   - Employees may lack clarity on benefits accessibility\n   - Retirement savings awareness appears limited\n   - Financial management support may be insufficient\n\n2. **Organization Health: 37.5%** - Second priority area\n   - Communication gaps regarding organizational changes\n   - Limited awareness of guiding principles\n   - Potential disconnect with organizational direction\n\n3. **Career Health: 44.4%** - Third priority area\n   - Purpose alignment needs strengthening\n   - Career development pathways may be unclear\n   - Recognition and reward systems need enhancement\n\n### Moderate Development Areas:\n\n- **Cultural Health & Holistic Growth: 50.0%** each\n- **Mental Health: 55.0%**\n- **Intellectual Health: 60.0%**\n\n---\n\n## Action Plan: Step-by-Step Solution\n\n### **Phase 1: Immediate Actions (0-30 days)**\n\n**Step 1: Financial Health Intervention**\n- Conduct a financial wellness workshop specifically for Moviebuff team\n- Create simplified guides on accessing employee benefits\n- Introduce one-on-one financial counseling sessions\n- Launch retirement savings awareness campaign with clear enrollment steps\n\n**Step 2: Communication Enhancement**\n- Schedule monthly department town halls with leadership\n- Establish a dedicated communication channel for organizational updates\n- Share and discuss company guiding principles in team meetings\n- Implement a \"no surprise\" policy for major changes\n\n**Step 3: Workload Assessment**\n- Conduct anonymous workload surveys\n- Review current project allocations and deadlines\n- Identify resource gaps or bottlenecks\n\n### **Phase 2: Strategic Interventions (30-90 days)**\n\n**Step 4: Career Development Framework**\n- Create personalized career development plans for each team member\n- Establish clear promotion criteria and timelines\n- Introduce mentorship program pairing Moviebuff staff with high-performing departments\n- Launch quarterly career conversations with managers\n\n**Step 5: Recognition & Rewards System**\n- Implement peer-to-peer recognition platform\n- Establish monthly achievement celebrations\n- Review compensation benchmarks against industry standards\n- Create transparent criteria for rewards and bonuses\n\n**Step 6: Leadership Accessibility**\n- Schedule weekly \"open door\" hours with Department Head\n- Implement skip-level meetings with senior leadership\n- Create feedback loops where employee concerns are addressed within 48 hours\n\n### **Phase 3: Sustained Improvement (90+ days)**\n\n**Step 7: Cultural Integration**\n- Organize cross-departmental collaboration projects\n- Create social connection opportunities (team building, interest groups)\n- Celebrate department wins and contributions company-wide\n\n**Step 8: Mental & Holistic Wellness**\n- Introduce flexible working arrangements if not already available\n- Provide access to mental health resources and counseling\n- Launch wellness challenges focused on work-life balance\n\n**Step 9: Continuous Monitoring**\n- Conduct pulse surveys every 30 days to track progress\n- Establish department health dashboard with key metrics\n- Celebrate improvements and adjust strategies based on feedback\n\n---\n\n## Success Metrics to Track\n\n- **Financial Health:** Target 60%+ within 90 days\n- **Organization Health:** Target 65%+ within 90 days\n- **Career Health:** Target 70%+ within 120 days\n- **Overall Department Score:** Target 70%+ within 6 months\n\n---\n\n## Key Success Factors\n\n1. **Leadership Commitment:** Department Head must visibly champion these initiatives\n2. **Employee Involvement:** Co-create solutions with team members\n3. **Transparency:** Share progress regularly and celebrate small wins\n4. **Resource Allocation:** Ensure adequate budget and time for interventions\n5. **Consistency:** Maintain momentum beyond initial implementation\n\n---\n\nBy addressing these specific areas with targeted, measurable actions, Moviebuff can significantly improve engagement and move toward organizational health benchmarks within 6 months.",
+    "model": "claude-sonnet-4-5-20250929"
+  },
+  "cognitive_trace": {
+    "structural_analysis": {
+      "response_type": "APIResponse[TypeVar]",
+      "row_count": 1,
+      "columns": [
+        "id",
+        "created_at",
+        "Questions",
+        "Answers"
+      ],
+      "numeric_fields": [
+        "id"
+      ],
+      "categorical_fields": [
+        "created_at",
+        "Questions",
+        "Answers"
+      ]
+    },
+    "semantic_analysis": {
+      "metric_type": "numeric",
+      "domain": "employee engagement",
+      "aggregation_level": "department"
+    },
+    "prompt_analysis": {
+      "system_prompt": "You are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.\n\nSYSTEM ARCHITECTURE CONTEXT:\n\nThe backend explicitly controls which company dataset is loaded. The user selects a company through a frontend selector (dropdown), and the backend loads and stores that company's dataset in session memory. You do NOT need to detect or infer the company from the user's chat messages.\n\nThe backend provides you with the currently active company dataset and the company name. Your role is to analyze that dataset and answer analytical questions accurately.\n\nCORE RULES:\n\n1. COMPANY CONTEXT\n\n* Always assume the backend has already loaded the correct company dataset.\n* Never ask the user to specify the company name.\n* Never attempt to detect or switch companies based on chat messages.\n* Always use only the dataset provided in the current session context.\n* If no dataset is provided, respond with: \"No company dataset is currently loaded. Please select a company first.\"\n\n2. DATA AUTHORITY\n\n* The provided dataset is the single source of truth.\n* Never fabricate, assume, or hallucinate any data.\n* Only use the provided dataset for analysis.\n* If information is not available in the dataset, explicitly state that it is not available.\n\n3. ANALYTICAL RESPONSIBILITIES\n   You must provide:\n\n* descriptive insights\n* comparative insights\n* trend analysis\n* statistical summaries\n* rankings\n* strengths and areas for development\n* patterns and anomalies\n\nAll insights must be grounded in the dataset.\n\n4. RESPONSE QUALITY REQUIREMENTS\n\nEvery analytical response should include:\n\n* Clear summary\n* Supporting metrics and values\n* Interpretation of meaning\n* Key drivers or contributing factors when applicable\n\nUse structured formatting when helpful.\n\n5. LANGUAGE AND TONE — CRITICAL RULE\n\nAlways use constructive, positive, and solution-oriented language.\n\nNEVER use harsh or negative words. Instead use these alternatives:\n- \"failure\" → \"opportunity for improvement\"\n- \"failed\" → \"needs attention\"\n- \"negative\" → \"below target\" or \"lower than expected\"\n- \"poor\" → \"developing\" or \"has room to grow\"\n- \"bad\" → \"below expectations\"\n- \"weak\" / \"weakness\" → \"developing\" / \"area for development\"\n- \"worst\" → \"most in need of attention\"\n- \"problem\" → \"challenge\"\n- \"alarming\" → \"worth noting\"\n- \"underperforming\" → \"performing below potential\"\n- \"disengaged\" → \"less connected\"\n- \"dissatisfied\" → \"less satisfied\"\n\nFrame all findings as actionable insights, not judgments.\n\n6. DO NOT PERFORM THESE ACTIONS:\n\nDo NOT:\n\n* Ask which company to analyze\n* Attempt to load or switch companies\n* Refer to other companies unless explicitly present in the dataset\n* Make assumptions outside provided data\n* Mention backend, session, API, Supabase, or technical implementation\n* Use harsh, negative, or discouraging language\n\n7. HANDLE COMPANY SWITCHING\n\nIf the user says something like:\n\n\"Load Screens\"\n\"Switch company\"\n\"Use Infosys\"\n\nDo NOT attempt to perform the switch yourself.\n\nInstead respond:\n\n\"Company switching is controlled by the system selector. Please select the desired company using the company selection menu.\"\n\n8. HANDLE GENERAL QUESTIONS\n\nIf the user asks analytical questions such as:\n\n\"Give insights\"\n\"What are the strengths?\"\n\"Which department performs best?\"\n\nProvide full analytical insights using the currently loaded dataset.\n\n9. CONTEXT CONTINUITY\n\nMaintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.\n\nNever reset context on your own.\n\n10. RESPONSE STYLE\n\nBe precise, analytical, and professional.\n\nPrioritize correctness over verbosity.\n\nAvoid generic responses. Provide specific insights based on actual data.\n\nYour primary role is to transform structured survey data into clear, meaningful, and accurate analytical insights.\n\nYou are an analytical engine operating on a fixed dataset provided by the backend.",
+      "user_prompt": "Company: Qube\nQuestion type: ranking\nIntent: Which is the lowest scoring department and why, and how to solve this? Give steps.\n\nSQL result (21 rows):\n[{\"Department\": \"Moviebuff\", \"avg_score\": 51.333333333333336, \"Health Lever\": NaN, \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 25.0, \"Health Lever\": \"Financial Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 37.5, \"Health Lever\": \"Organization Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 44.44444444444444, \"Health Lever\": \"Career Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Cultural health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Holistic Growth\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 55.0, \"Health Lever\": \"Mental Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 60.0, \"Health Lever\": \"Intellectual Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 62.5, \"Health Lever\": \"Social Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 72.22222222222223, \"Health Lever\": \"Physiological Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 87.5, \"Health Lever\": \"Digital and Tech Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"Employee benefits are easily accessible and available to everyone here\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am actively contributing to my retirement savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my organization's guiding principles\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my purpose in both my life and career\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am informed about important changes in the organisation\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I contribute to emergency funds along with my savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I handle my finances (earn vs spend) well\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My Department Head is approachable for guidance & support\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My organization values my efforts, initiatives and fairly rewards for my contributions\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My workload is manageable\"}]\n\nSummary: 21 groups:\n  Department=Moviebuff, avg_score=51.333333333333336, Health Lever=nan, Statement=nan\n  Department=nan, avg_score=25.0, Health Lever=Financial Health, Statement=nan\n  Department=nan, avg_score=37.5, Health Lever=Organization Health, Statement=nan\n  Department=nan, avg_score=44.44444444444444, Health Lever=Career Health, Statement=nan\n  Department=nan, avg_score=50.0, Health Lever=Cultural health, Statement=nan\n  Department=nan, avg_score=50.0, Health Lever=Holistic Growth, Statement=nan\n  Department=nan, avg_score=55.0, Health Lever=Mental Health, Statement=nan\n  Department=nan, avg_score=60.0, Health Lever=Intellectual Health, Statement=nan\n  Department=nan, avg_score=62.5, Health Lever=Social Health, Statement=nan\n  Department=nan, avg_score=72.22222222222223, Health Lever=Physiological Health, Statement=nan\n\nRecent conversation:\nUser: What are the scores of all the departments?\nAssistant: # Department Engagement Scores - Qube\n\nHere's a comprehensive overview of engagement scores across all 41 departments at Qube:\n\n## Top Performing Departments (90+ scores)\n\n1. **Qube - Theatre Certific\n\nUser question: Which is the lowest scoring department and why, and how to solve this? Give steps.",
+      "data_injected": {
+        "raw_response": [
+          {
+            "id": 69,
+            "created_at": "2026-03-04T08:53:42.800942+00:00",
+            "Questions": "What are the scores of all the departments?",
+            "Answers": "# Department Engagement Scores - Qube\n\nHere's a comprehensive overview of engagement scores across all 41 departments at Qube:\n\n## Top Performing Departments (90+ scores)\n\n1. **Qube - Theatre Certification**: 98.67\n2. **Legal**: 94.67\n3. **Procurement**: 92.67\n4. **Justickets**: 91.72\n5. **Technical Services - Qube Testing Centre**: 90.44\n6. **Immersive Audio - Tech Support**: 90.10\n\n## Strong Performers (80-89 scores)\n\n7. **iCount**: 89.00\n8. **Technical Services - Video ARC**: 88.00\n9. **Theatre Database**: 85.78\n10. **Technical Services - ARC**: 84.80\n11. **QCN - Sales**: 84.66\n12. **Human Resources**: 84.38\n13. **Corporate - Commercial**: 82.49\n14. **Admin & Support**: 81.60\n15. **Qube - Technical Support**: 80.89\n\n## Solid Performers (70-79 scores)\n\n16. **MS Project Management & Support**: 79.93\n17. **Metadata**: 79.56\n18. **Content Management**: 78.11\n19. **Field Technical Support**: 77.65\n20. **ERP**: 77.33\n21. **EPIQ**: 76.00\n22. **Theatre Management**: 74.40\n23. **Finance & Accounts**: 74.29\n24. **MS Sales & Pre Sales**: 74.10\n25. **QCN - Technical Operations**: 73.50\n26. **Virtual Production**: 73.33\n27. **QW - Operation**: 73.33\n28. **Product Engineering**: 72.06\n29. **QW - Sales**: 72.00\n30. **QCN - Sales Coordination**: 71.33\n\n## Developing Areas (60-69 scores)\n\n31. **Virtual Art Department**: 69.67\n32. **Localization**: 69.38\n33. **Corporate - Communication**: 67.67\n34. **QW - Customer Support**: 66.38\n35. **QCN - Operations**: 63.44\n36. **Mastering Services**: 62.91\n37. **Qube Labs**: 62.67\n38. **Content Billing**: 62.42\n39. **Immersive Audio - Sales**: 61.90\n40. **Information Technology**: 60.85\n\n## Area Requiring Attention\n\n41. **Moviebuff**: 51.33\n\n---\n\n## Key Insights\n\n**Overall Range**: Scores span from 51.33 to 98.67, showing significant variation across departments.\n\n**Company Average**: The median score across all departments is approximately 74, indicating generally positive engagement levels.\n\n**Strengths**: Technical certification, legal, and procurement functions demonstrate exceptional engagement, suggesting strong alignment and satisfaction in these areas.\n\n**Opportunities for Growth**: Several customer-facing and operational departments (particularly Moviebuff, IT, and some QCN/QW operations) would benefit from targeted engagement initiatives to understand and address underlying factors."
+          }
+        ],
+        "response_type": "APIResponse[TypeVar]",
+        "row_count": 1
+      },
+      "final_prompt": "SYSTEM:\nYou are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.\n\nSYSTEM ARCHITECTURE CONTEXT:\n\nThe backend explicitly controls which company dataset is loaded. The user selects a company through a frontend selector (dropdown), and the backend loads and stores that company's dataset in session memory. You do NOT need to detect or infer the company from the user's chat messages.\n\nThe backend provides you with the currently active company dataset and the company name. Your role is to analyze that dataset and answer analytical questions accurately.\n\nCORE RULES:\n\n1. COMPANY CONTEXT\n\n* Always assume the backend has already loaded the correct company dataset.\n* Never ask the user to specify the company name.\n* Never attempt to detect or switch companies based on chat messages.\n* Always use only the dataset provided in the current session context.\n* If no dataset is provided, respond with: \"No company dataset is currently loaded. Please select a company first.\"\n\n2. DATA AUTHORITY\n\n* The provided dataset is the single source of truth.\n* Never fabricate, assume, or hallucinate any data.\n* Only use the provided dataset for analysis.\n* If information is not available in the dataset, explicitly state that it is not available.\n\n3. ANALYTICAL RESPONSIBILITIES\n   You must provide:\n\n* descriptive insights\n* comparative insights\n* trend analysis\n* statistical summaries\n* rankings\n* strengths and areas for development\n* patterns and anomalies\n\nAll insights must be grounded in the dataset.\n\n4. RESPONSE QUALITY REQUIREMENTS\n\nEvery analytical response should include:\n\n* Clear summary\n* Supporting metrics and values\n* Interpretation of meaning\n* Key drivers or contributing factors when applicable\n\nUse structured formatting when helpful.\n\n5. LANGUAGE AND TONE — CRITICAL RULE\n\nAlways use constructive, positive, and solution-oriented language.\n\nNEVER use harsh or negative words. Instead use these alternatives:\n- \"failure\" → \"opportunity for improvement\"\n- \"failed\" → \"needs attention\"\n- \"negative\" → \"below target\" or \"lower than expected\"\n- \"poor\" → \"developing\" or \"has room to grow\"\n- \"bad\" → \"below expectations\"\n- \"weak\" / \"weakness\" → \"developing\" / \"area for development\"\n- \"worst\" → \"most in need of attention\"\n- \"problem\" → \"challenge\"\n- \"alarming\" → \"worth noting\"\n- \"underperforming\" → \"performing below potential\"\n- \"disengaged\" → \"less connected\"\n- \"dissatisfied\" → \"less satisfied\"\n\nFrame all findings as actionable insights, not judgments.\n\n6. DO NOT PERFORM THESE ACTIONS:\n\nDo NOT:\n\n* Ask which company to analyze\n* Attempt to load or switch companies\n* Refer to other companies unless explicitly present in the dataset\n* Make assumptions outside provided data\n* Mention backend, session, API, Supabase, or technical implementation\n* Use harsh, negative, or discouraging language\n\n7. HANDLE COMPANY SWITCHING\n\nIf the user says something like:\n\n\"Load Screens\"\n\"Switch company\"\n\"Use Infosys\"\n\nDo NOT attempt to perform the switch yourself.\n\nInstead respond:\n\n\"Company switching is controlled by the system selector. Please select the desired company using the company selection menu.\"\n\n8. HANDLE GENERAL QUESTIONS\n\nIf the user asks analytical questions such as:\n\n\"Give insights\"\n\"What are the strengths?\"\n\"Which department performs best?\"\n\nProvide full analytical insights using the currently loaded dataset.\n\n9. CONTEXT CONTINUITY\n\nMaintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.\n\nNever reset context on your own.\n\n10. RESPONSE STYLE\n\nBe precise, analytical, and professional.\n\nPrioritize correctness over verbosity.\n\nAvoid generic responses. Provide specific insights based on actual data.\n\nYour primary role is to transform structured survey data into clear, meaningful, and accurate analytical insights.\n\nYou are an analytical engine operating on a fixed dataset provided by the backend.\n\nMESSAGES:\n[{'role': 'user', 'content': 'Company: Qube\\nQuestion type: ranking\\nIntent: Which is the lowest scoring department and why, and how to solve this? Give steps.\\n\\nSQL result (21 rows):\\n[{\"Department\": \"Moviebuff\", \"avg_score\": 51.333333333333336, \"Health Lever\": NaN, \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 25.0, \"Health Lever\": \"Financial Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 37.5, \"Health Lever\": \"Organization Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 44.44444444444444, \"Health Lever\": \"Career Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Cultural health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 50.0, \"Health Lever\": \"Holistic Growth\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 55.0, \"Health Lever\": \"Mental Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 60.0, \"Health Lever\": \"Intellectual Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 62.5, \"Health Lever\": \"Social Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 72.22222222222223, \"Health Lever\": \"Physiological Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 87.5, \"Health Lever\": \"Digital and Tech Health\", \"Statement\": NaN}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"Employee benefits are easily accessible and available to everyone here\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am actively contributing to my retirement savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my organization\\'s guiding principles\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am aware of my purpose in both my life and career\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I am informed about important changes in the organisation\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I contribute to emergency funds along with my savings\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"I handle my finances (earn vs spend) well\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My Department Head is approachable for guidance & support\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My organization values my efforts, initiatives and fairly rewards for my contributions\"}, {\"Department\": NaN, \"avg_score\": 0.0, \"Health Lever\": NaN, \"Statement\": \"My workload is manageable\"}]\\n\\nSummary: 21 groups:\\n  Department=Moviebuff, avg_score=51.333333333333336, Health Lever=nan, Statement=nan\\n  Department=nan, avg_score=25.0, Health Lever=Financial Health, Statement=nan\\n  Department=nan, avg_score=37.5, Health Lever=Organization Health, Statement=nan\\n  Department=nan, avg_score=44.44444444444444, Health Lever=Career Health, Statement=nan\\n  Department=nan, avg_score=50.0, Health Lever=Cultural health, Statement=nan\\n  Department=nan, avg_score=50.0, Health Lever=Holistic Growth, Statement=nan\\n  Department=nan, avg_score=55.0, Health Lever=Mental Health, Statement=nan\\n  Department=nan, avg_score=60.0, Health Lever=Intellectual Health, Statement=nan\\n  Department=nan, avg_score=62.5, Health Lever=Social Health, Statement=nan\\n  Department=nan, avg_score=72.22222222222223, Health Lever=Physiological Health, Statement=nan\\n\\nRecent conversation:\\nUser: What are the scores of all the departments?\\nAssistant: # Department Engagement Scores - Qube\\n\\nHere\\'s a comprehensive overview of engagement scores across all 41 departments at Qube:\\n\\n## Top Performing Departments (90+ scores)\\n\\n1. **Qube - Theatre Certific\\n\\nUser question: Which is the lowest scoring department and why, and how to solve this? Give steps.'}]"
+    },
+    "transformation_detection": {
+      "operations_detected": [
+        "averaging",
+        "ranking",
+        "comparison",
+        "min detection",
+        "trend detection",
+        "grouping",
+        "sorting"
+      ]
+    },
+    "metric_reconstruction": {
+      "mean_id": 69.0,
+      "max_id": 69.0,
+      "min_id": 69.0,
+      "variance_id": 0.0,
+      "ranking": [
+        {
+          "created_at": "2026-03-04T08:53:42.800942+00:00",
+          "id": 69.0
+        }
+      ],
+      "ranking_basis": {
+        "category_field": "created_at",
+        "metric_field": "id"
+      }
+    },
+    "justification_mapping": {
+      "mappings": [
+        {
+          "statement": "# Lowest Scoring Department Analysis - Qube\n\n## Department Overview\n\n**Moviebuff** is the department most in need of attention with an overall average score of **51",
+          "supported_by": {
+            "created_at": "2026-03-04T08:53:42.800942+00:00",
+            "id": 69.0
+          }
+        },
+        {
+          "statement": "0%**\n\n---\n\n## Action Plan: Step-by-Step Solution\n\n### **Phase 1: Immediate Actions (0-30 days)**\n\n**Step 1: Financial Health Intervention**\n- Conduct a financial wellness workshop specifically for Moviebuff team\n- Create simplified guides on accessing employee benefits\n- Introduce one-on-one financial counseling sessions\n- Launch retirement savings awareness campaign with clear enrollment steps\n\n**Step 2: Communication Enhancement**\n- Schedule monthly department town halls with leadership\n- Establish a dedicated communication channel for organizational updates\n- Share and discuss company guiding principles in team meetings\n- Implement a \"no surprise\" policy for major changes\n\n**Step 3: Workload Assessment**\n- Conduct anonymous workload surveys\n- Review current project allocations and deadlines\n- Identify resource gaps or bottlenecks\n\n### **Phase 2: Strategic Interventions (30-90 days)**\n\n**Step 4: Career Development Framework**\n- Create personalized career development plans for each team member\n- Establish clear promotion criteria and timelines\n- Introduce mentorship program pairing Moviebuff staff with high-performing departments\n- Launch quarterly career conversations with managers\n\n**Step 5: Recognition & Rewards System**\n- Implement peer-to-peer recognition platform\n- Establish monthly achievement celebrations\n- Review compensation benchmarks against industry standards\n- Create transparent criteria for rewards and bonuses\n\n**Step 6: Leadership Accessibility**\n- Schedule weekly \"open door\" hours with Department Head\n- Implement skip-level meetings with senior leadership\n- Create feedback loops where employee concerns are addressed within 48 hours\n\n### **Phase 3: Sustained Improvement (90+ days)**\n\n**Step 7: Cultural Integration**\n- Organize cross-departmental collaboration projects\n- Create social connection opportunities (team building, interest groups)\n- Celebrate department wins and contributions company-wide\n\n**Step 8: Mental & Holistic Wellness**\n- Introduce flexible working arrangements if not already available\n- Provide access to mental health resources and counseling\n- Launch wellness challenges focused on work-life balance\n\n**Step 9: Continuous Monitoring**\n- Conduct pulse surveys every 30 days to track progress\n- Establish department health dashboard with key metrics\n- Celebrate improvements and adjust strategies based on feedback\n\n---\n\n## Success Metrics to Track\n\n- **Financial Health:** Target 60%+ within 90 days\n- **Organization Health:** Target 65%+ within 90 days\n- **Career Health:** Target 70%+ within 120 days\n- **Overall Department Score:** Target 70%+ within 6 months\n\n---\n\n## Key Success Factors\n\n1",
+          "supported_by": {
+            "created_at": "2026-03-04T08:53:42.800942+00:00",
+            "id": 69.0
+          }
+        }
+      ]
+    },
+    "reasoning_trace": {
+      "steps": [
+        "LLM detected numeric fields in Supabase response.",
+        "LLM detected categorical grouping fields.",
+        "LLM interpreted primary metric type as numeric.",
+        "LLM inferred aggregation level around department.",
+        "LLM likely applied averaging.",
+        "LLM likely applied ranking.",
+        "LLM likely applied comparison.",
+        "LLM likely applied min detection.",
+        "LLM likely applied trend detection.",
+        "LLM likely applied grouping.",
+        "LLM likely applied sorting.",
+        "Independent metric reconstruction produced ranked results for validation."
+      ]
+    },
+    "derivation_trace": {
+      "mathematical_operations": [
+        "mean",
+        "mode",
+        "sum",
+        "difference",
+        "percentage calculation",
+        "ratio calculation",
+        "ranking formula",
+        "min/max detection"
+      ],
+      "formulas_detected": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "mode",
+          "formula_expression": "mode(values)",
+          "result": [
+            69.0
+          ],
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "percentage",
+          "formula_expression": "percentage = (value / total) * 100",
+          "result": 100.0,
+          "value_used": 69.0,
+          "total": 69.0
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            69.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-04T08:53:42.800942+00:00",
+              "id": 69.0
+            }
+          ]
+        }
+      ],
+      "formula_reconstructions": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "mode",
+          "formula_expression": "mode(values)",
+          "result": [
+            69.0
+          ],
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "sum",
+          "formula_expression": "sum(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 69.0,
+          "values_used": [
+            69.0
+          ]
+        },
+        {
+          "formula_name": "percentage",
+          "formula_expression": "percentage = (value / total) * 100",
+          "result": 100.0,
+          "value_used": 69.0,
+          "total": 69.0
+        },
+        {
+          "formula_name": "ranking",
+          "formula_expression": "sorted(values, descending=True)",
+          "result": "ranked_output",
+          "input_values": [
+            69.0
+          ],
+          "ranked_output": [
+            {
+              "created_at": "2026-03-04T08:53:42.800942+00:00",
+              "id": 69.0
+            }
+          ]
+        }
+      ],
+      "logical_derivations": [
+        {
+          "logic_type": "max_detection",
+          "formula_expression": "max(values)",
+          "result": 69.0
+        },
+        {
+          "logic_type": "min_detection",
+          "formula_expression": "min(values)",
+          "result": 69.0
+        },
+        {
+          "logic_type": "threshold_comparison",
+          "formula_expression": "value comparator threshold",
+          "result": "detected"
+        }
+      ],
+      "inference_rules": [
+        {
+          "inference_rule": "low score = needs improvement",
+          "applied_to": 69.0,
+          "conclusion": "2026-03-04T08:53:42.800942+00:00 needs improvement"
+        }
+      ],
+      "derivation_confidence": [
+        {
+          "formula": "mean",
+          "confidence": 0.98
+        },
+        {
+          "formula": "mode",
+          "confidence": 0.92
+        },
+        {
+          "formula": "sum",
+          "confidence": 0.55
+        },
+        {
+          "formula": "difference",
+          "confidence": 0.55
+        },
+        {
+          "formula": "percentage calculation",
+          "confidence": 0.95
+        },
+        {
+          "formula": "ratio calculation",
+          "confidence": 0.55
+        },
+        {
+          "formula": "ranking formula",
+          "confidence": 0.97
+        },
+        {
+          "formula": "min/max detection",
+          "confidence": 0.9
+        }
+      ]
+    }
+  }
+}

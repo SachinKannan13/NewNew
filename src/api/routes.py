@@ -376,6 +376,7 @@ async def chat_stream(request: ChatRequest, user=Depends(get_current_user)):
                 answer=complete_response,
                 company_name=company,
                 question_type=classification.get("question_type", "simple"),
+                result_df=result_df,
             )
             chart_hint = suggest_chart_type(
                 classification.get("question_type", "simple"),
@@ -469,3 +470,4 @@ async def cache_info():
         "company_cache": company_cache.info(),
         "query_cache_size": query_cache.size(),
     }
+

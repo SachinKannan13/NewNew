@@ -1,0 +1,169 @@
+{
+  "timestamp": "2026-03-04T06:39:26.084916+00:00",
+  "user_query": "Why is Moviebuff scoring significantly lower than other departments?",
+  "supabase": {
+    "raw_response": [
+      {
+        "id": 67,
+        "created_at": "2026-03-04T06:38:23.445958+00:00",
+        "Questions": "What is the average score by department?",
+        "Answers": "# Average Score by Department - Qube\n\n## Overview\nAnalysis of 41 departments shows a wide range of engagement levels, with average scores spanning from **98.67** to **51.33** points.\n\n---\n\n## Top Performing Departments (90+ Average Score)\n\n| Rank | Department | Average Score |\n|------|-----------|---------------|\n| 1 | Qube - Theatre Certification | 98.67 |\n| 2 | Legal | 94.67 |\n| 3 | Procurement | 92.67 |\n| 4 | Justickets | 91.72 |\n| 5 | Technical Services - Qube Testing Centre | 90.44 |\n| 6 | Immersive Audio - Tech Support | 90.10 |\n\n**Key Insight:** These six departments demonstrate exceptional engagement, with Theatre Certification leading at near-perfect scores.\n\n---\n\n## Strong Performers (80-89 Average Score)\n\n| Department | Average Score |\n|-----------|---------------|\n| iCount | 89.00 |\n| Technical Services - Video ARC | 88.00 |\n| Theatre Database | 85.78 |\n| Technical Services - ARC | 84.80 |\n| QCN - Sales | 84.66 |\n| Human Resources | 84.38 |\n| Corporate - Commercial | 82.49 |\n| Admin & Support | 81.60 |\n| Qube - Technical Support | 80.89 |\n\n**Key Insight:** 9 departments fall in this strong performance band, showing solid engagement across technical services and support functions.\n\n---\n\n## Moderate Performers (70-79 Average Score)\n\n| Department | Average Score |\n|-----------|---------------|\n| MS Project Management & Support | 79.93 |\n| Metadata | 79.56 |\n| Content Management | 78.11 |\n| Field Technical Support | 77.65 |\n| ERP | 77.33 |\n| EPIQ | 76.00 |\n| Theatre Management | 74.40 |\n| Finance & Accounts | 74.29 |\n| MS Sales & Pre Sales | 74.10 |\n| QCN - Technical Operations | 73.50 |\n| Virtual Production | 73.33 |\n| QW - Operation | 73.33 |\n| Product Engineering | 72.06 |\n| QW - Sales | 72.00 |\n| QCN - Sales Coordination | 71.33 |\n\n**Key Insight:** 15 departments show moderate engagement levels, representing opportunities for targeted improvement initiatives.\n\n---\n\n## Departments Needing Attention (Below 70 Average Score)\n\n| Department | Average Score | Status |\n|-----------|---------------|---------|\n| Virtual Art Department | 69.67 | Developing |\n| Localization | 69.38 | Developing |\n| Corporate - Communication | 67.67 | Developing |\n| QW - Customer Support | 66.38 | Needs Focus |\n| QCN - Operations | 63.44 | Needs Focus |\n| Mastering Services | 62.91 | Needs Focus |\n| Qube Labs | 62.67 | Needs Focus |\n| Content Billing | 62.42 | Needs Focus |\n| Immersive Audio - Sales | 61.90 | Needs Focus |\n| Information Technology | 60.85 | Needs Focus |\n| Moviebuff | 51.33 | Priority Area |\n\n**Key Insight:** 11 departments score below 70, with Moviebuff requiring immediate attention and support.\n\n---\n\n## Statistical Summary\n\n- **Highest Score:** 98.67 (Qube - Theatre Certification)\n- **Lowest Score:** 51.33 (Moviebuff)\n- **Range:** 47.34 points\n- **Departments Above 80:** 15 (37%)\n- **Departments Below 70:** 11 (27%)\n\n---\n\n## Key Findings\n\n1. **Excellence Cluster:** Technical services and certification teams demonstrate outstanding engagement\n2. **Performance Gap:** 47-point spread indicates significant variation in departmental experiences\n3. **Support Functions:** HR, Legal, and Procurement show strong engagement levels\n4. **Development Opportunities:** Customer-facing and operational departments show room for growth\n5. **Priority Focus:** Moviebuff, IT, and several sales/operations teams would benefit from targeted engagement initiatives\n\n---\n\n**Recommendation:** Consider conducting focused listening sessions with departments scoring below 70 to identify specific drivers and develop tailored action plans."
+      }
+    ],
+    "response_type": "APIResponse[TypeVar]",
+    "row_count": 1
+  },
+  "llm": {
+    "input": "SYSTEM:\nYou are a query correction assistant for a business analytics chatbot. Your only job is to fix typos, spelling mistakes, and grammatical errors in the user's question while keeping the original intent and meaning completely intact. Do NOT add, remove, or change any analytical intent. Do NOT answer the question. Return ONLY the corrected question as plain text. If the question is already correct, return it unchanged.\n\nMESSAGES:\n[{'role': 'user', 'content': 'Why is Moviebuff scoring significantly lower than other departments?'}]",
+    "output": "Why is Moviebuff scoring significantly lower than other departments?",
+    "model": "claude-sonnet-4-5-20250929"
+  },
+  "cognitive_trace": {
+    "structural_analysis": {
+      "response_type": "APIResponse[TypeVar]",
+      "row_count": 1,
+      "columns": [
+        "id",
+        "created_at",
+        "Questions",
+        "Answers"
+      ],
+      "numeric_fields": [
+        "id"
+      ],
+      "categorical_fields": [
+        "created_at",
+        "Questions",
+        "Answers"
+      ]
+    },
+    "semantic_analysis": {
+      "metric_type": "numeric",
+      "domain": "employee engagement",
+      "aggregation_level": "department"
+    },
+    "prompt_analysis": {
+      "system_prompt": "You are a query correction assistant for a business analytics chatbot. Your only job is to fix typos, spelling mistakes, and grammatical errors in the user's question while keeping the original intent and meaning completely intact. Do NOT add, remove, or change any analytical intent. Do NOT answer the question. Return ONLY the corrected question as plain text. If the question is already correct, return it unchanged.",
+      "user_prompt": "Why is Moviebuff scoring significantly lower than other departments?",
+      "data_injected": {
+        "raw_response": [
+          {
+            "id": 67,
+            "created_at": "2026-03-04T06:38:23.445958+00:00",
+            "Questions": "What is the average score by department?",
+            "Answers": "# Average Score by Department - Qube\n\n## Overview\nAnalysis of 41 departments shows a wide range of engagement levels, with average scores spanning from **98.67** to **51.33** points.\n\n---\n\n## Top Performing Departments (90+ Average Score)\n\n| Rank | Department | Average Score |\n|------|-----------|---------------|\n| 1 | Qube - Theatre Certification | 98.67 |\n| 2 | Legal | 94.67 |\n| 3 | Procurement | 92.67 |\n| 4 | Justickets | 91.72 |\n| 5 | Technical Services - Qube Testing Centre | 90.44 |\n| 6 | Immersive Audio - Tech Support | 90.10 |\n\n**Key Insight:** These six departments demonstrate exceptional engagement, with Theatre Certification leading at near-perfect scores.\n\n---\n\n## Strong Performers (80-89 Average Score)\n\n| Department | Average Score |\n|-----------|---------------|\n| iCount | 89.00 |\n| Technical Services - Video ARC | 88.00 |\n| Theatre Database | 85.78 |\n| Technical Services - ARC | 84.80 |\n| QCN - Sales | 84.66 |\n| Human Resources | 84.38 |\n| Corporate - Commercial | 82.49 |\n| Admin & Support | 81.60 |\n| Qube - Technical Support | 80.89 |\n\n**Key Insight:** 9 departments fall in this strong performance band, showing solid engagement across technical services and support functions.\n\n---\n\n## Moderate Performers (70-79 Average Score)\n\n| Department | Average Score |\n|-----------|---------------|\n| MS Project Management & Support | 79.93 |\n| Metadata | 79.56 |\n| Content Management | 78.11 |\n| Field Technical Support | 77.65 |\n| ERP | 77.33 |\n| EPIQ | 76.00 |\n| Theatre Management | 74.40 |\n| Finance & Accounts | 74.29 |\n| MS Sales & Pre Sales | 74.10 |\n| QCN - Technical Operations | 73.50 |\n| Virtual Production | 73.33 |\n| QW - Operation | 73.33 |\n| Product Engineering | 72.06 |\n| QW - Sales | 72.00 |\n| QCN - Sales Coordination | 71.33 |\n\n**Key Insight:** 15 departments show moderate engagement levels, representing opportunities for targeted improvement initiatives.\n\n---\n\n## Departments Needing Attention (Below 70 Average Score)\n\n| Department | Average Score | Status |\n|-----------|---------------|---------|\n| Virtual Art Department | 69.67 | Developing |\n| Localization | 69.38 | Developing |\n| Corporate - Communication | 67.67 | Developing |\n| QW - Customer Support | 66.38 | Needs Focus |\n| QCN - Operations | 63.44 | Needs Focus |\n| Mastering Services | 62.91 | Needs Focus |\n| Qube Labs | 62.67 | Needs Focus |\n| Content Billing | 62.42 | Needs Focus |\n| Immersive Audio - Sales | 61.90 | Needs Focus |\n| Information Technology | 60.85 | Needs Focus |\n| Moviebuff | 51.33 | Priority Area |\n\n**Key Insight:** 11 departments score below 70, with Moviebuff requiring immediate attention and support.\n\n---\n\n## Statistical Summary\n\n- **Highest Score:** 98.67 (Qube - Theatre Certification)\n- **Lowest Score:** 51.33 (Moviebuff)\n- **Range:** 47.34 points\n- **Departments Above 80:** 15 (37%)\n- **Departments Below 70:** 11 (27%)\n\n---\n\n## Key Findings\n\n1. **Excellence Cluster:** Technical services and certification teams demonstrate outstanding engagement\n2. **Performance Gap:** 47-point spread indicates significant variation in departmental experiences\n3. **Support Functions:** HR, Legal, and Procurement show strong engagement levels\n4. **Development Opportunities:** Customer-facing and operational departments show room for growth\n5. **Priority Focus:** Moviebuff, IT, and several sales/operations teams would benefit from targeted engagement initiatives\n\n---\n\n**Recommendation:** Consider conducting focused listening sessions with departments scoring below 70 to identify specific drivers and develop tailored action plans."
+          }
+        ],
+        "response_type": "APIResponse[TypeVar]",
+        "row_count": 1
+      },
+      "final_prompt": "SYSTEM:\nYou are a query correction assistant for a business analytics chatbot. Your only job is to fix typos, spelling mistakes, and grammatical errors in the user's question while keeping the original intent and meaning completely intact. Do NOT add, remove, or change any analytical intent. Do NOT answer the question. Return ONLY the corrected question as plain text. If the question is already correct, return it unchanged.\n\nMESSAGES:\n[{'role': 'user', 'content': 'Why is Moviebuff scoring significantly lower than other departments?'}]"
+    },
+    "transformation_detection": {
+      "operations_detected": [
+        "ranking",
+        "sorting"
+      ]
+    },
+    "metric_reconstruction": {
+      "mean_id": 67.0,
+      "max_id": 67.0,
+      "min_id": 67.0,
+      "variance_id": 0.0,
+      "ranking": [
+        {
+          "created_at": "2026-03-04T06:38:23.445958+00:00",
+          "id": 67.0
+        }
+      ],
+      "ranking_basis": {
+        "category_field": "created_at",
+        "metric_field": "id"
+      }
+    },
+    "justification_mapping": {
+      "mappings": []
+    },
+    "reasoning_trace": {
+      "steps": [
+        "LLM detected numeric fields in Supabase response.",
+        "LLM detected categorical grouping fields.",
+        "LLM interpreted primary metric type as numeric.",
+        "LLM inferred aggregation level around department.",
+        "LLM likely applied ranking.",
+        "LLM likely applied sorting.",
+        "Independent metric reconstruction produced ranked results for validation."
+      ]
+    },
+    "derivation_trace": {
+      "mathematical_operations": [
+        "mean",
+        "min/max detection"
+      ],
+      "formulas_detected": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 67.0,
+          "values_used": [
+            67.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 67.0,
+          "values_used": [
+            67.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 67.0,
+          "values_used": [
+            67.0
+          ]
+        }
+      ],
+      "formula_reconstructions": [
+        {
+          "formula_name": "mean",
+          "formula_expression": "mean = sum(values) / count(values)",
+          "result": 67.0,
+          "values_used": [
+            67.0
+          ]
+        },
+        {
+          "formula_name": "max",
+          "formula_expression": "max(values)",
+          "result": 67.0,
+          "values_used": [
+            67.0
+          ]
+        },
+        {
+          "formula_name": "min",
+          "formula_expression": "min(values)",
+          "result": 67.0,
+          "values_used": [
+            67.0
+          ]
+        }
+      ],
+      "logical_derivations": [],
+      "inference_rules": [],
+      "derivation_confidence": [
+        {
+          "formula": "mean",
+          "confidence": 0.98
+        },
+        {
+          "formula": "min/max detection",
+          "confidence": 0.9
+        }
+      ]
+    }
+  }
+}
