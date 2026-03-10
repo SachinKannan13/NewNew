@@ -30,7 +30,7 @@ class RateLimiterMiddleware(BaseHTTPMiddleware):
         self._lock = asyncio.Lock()
 
     async def dispatch(self, request, call_next):
-        if request.url.path in {"/health", "/docs", "/openapi.json", "/login"}:
+        if request.method == "OPTIONS" or request.url.path in {"/health", "/docs", "/openapi.json", "/login"}:
             return await call_next(request)
 
         key = self._build_key(request)
