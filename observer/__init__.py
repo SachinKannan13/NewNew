@@ -1,2 +1,0 @@
-"""Passive observer package."""
-

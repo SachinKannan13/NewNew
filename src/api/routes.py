@@ -19,6 +19,9 @@ from src.data.supabase_loader import get_supabase_loader
 from src.pipeline.question_classifier import classify_question
 from src.pipeline.relatable_fallback_engine import get_relatable_engine
 from src.pipeline.sql_generator import generate_sql
+from src.utils.text_utils import sanitize_company_name
+from src.security.guardrails import GuardrailViolation, check_guardrails
+from src.security.sql_validator import SQLValidationError, validate_sql
 from src.utils.logger import get_logger
 
 logger = get_logger(__name__)
@@ -31,28 +34,71 @@ def _is_admin_role(role: str) -> bool:
 
 
 async def _load_scoped_dataset(
-    company: str,
+    company_raw: str,
+    company_key: str,
     role: str,
     employee_code: str,
+    session=None,
 ) -> tuple:
     loader = get_supabase_loader()
 
+    table_candidates = []
+    for name in (company_raw, company_key):
+        n = (name or "").strip()
+        if n and n not in table_candidates:
+            table_candidates.append(n)
+
+    if session is not None:
+        scoped_cached = session.get_scoped_dataset(company_key, role, employee_code)
+        if scoped_cached is not None:
+            logger.info("cache_hit", layer="session_dataset", company=company_key, session_id=session.session_id)
+            logger.info("using_cached_dataframe", layer="session_dataset", company=company_key, session_id=session.session_id)
+            return scoped_cached
+
     if _is_admin_role(role):
         company_cache = get_company_cache()
-        cached = company_cache.get(company)
+        cached = company_cache.get(company_key)
         if cached:
+            logger.info("cache_hit", layer="company_cache", company=company_key)
+            if session is not None:
+                df, metadata = cached
+                session.set_scoped_dataset(company_key, role, employee_code, df, metadata)
             return cached
-        raw_df = loader.fetch_company_data(company)
-        df = clean_dataframe(raw_df)
-        metadata = await analyze_schema(df)
-        company_cache.set(company, df, metadata)
-        return df, metadata
 
-    raw_df = loader.fetch_employee_data(company, employee_code)
-    df = clean_dataframe(raw_df)
-    metadata = await analyze_schema(df)
-    return df, metadata
+        logger.info("cache_miss", layer="company_cache", company=company_key)
+        last_error = None
+        for table_name in table_candidates:
+            try:
+                raw_df = loader.fetch_company_data(table_name)
+                df = clean_dataframe(raw_df)
+                metadata = await analyze_schema(df)
+                company_cache.set(company_key, df, metadata)
+                if session is not None:
+                    session.set_scoped_dataset(company_key, role, employee_code, df, metadata)
+                return df, metadata
+            except ValueError as e:
+                last_error = e
+                continue
+        if last_error:
+            raise last_error
+        raise ValueError(f"No data found for company '{company_raw}'.")
 
+    logger.info("cache_miss", layer="session_dataset", company=company_key, session_id=getattr(session, "session_id", None))
+    last_error = None
+    for table_name in table_candidates:
+        try:
+            raw_df = loader.fetch_employee_data(table_name, employee_code)
+            df = clean_dataframe(raw_df)
+            metadata = await analyze_schema(df)
+            if session is not None:
+                session.set_scoped_dataset(company_key, role, employee_code, df, metadata)
+            return df, metadata
+        except ValueError as e:
+            last_error = e
+            continue
+    if last_error:
+        raise last_error
+    raise ValueError("No data found for your employee account in this company.")
 
 class ChatRequest(BaseModel):
     session_id: str = Field(
@@ -145,13 +191,18 @@ async def chat(request: ChatRequest, user=Depends(get_current_user)):
 
         session = get_session_manager().get_or_create(request.session_id)
         employee_code = str(user.get("sub", "")).strip()
-        company = str(user.get("company", "")).strip()
+        company_raw = str(user.get("company", "")).strip()
+        company = sanitize_company_name(company_raw)
         role = str(user.get("role", "employee")).strip().lower()
         if not employee_code or not company:
             raise HTTPException(status_code=401, detail="Invalid token payload.")
 
         if not request.message:
             raise HTTPException(status_code=400, detail="'message' is required.")
+        try:
+            check_guardrails(request.message)
+        except GuardrailViolation as e:
+            raise HTTPException(status_code=400, detail=str(e))
 
         session.set_identity(
             employee_code=employee_code,
@@ -162,7 +213,7 @@ async def chat(request: ChatRequest, user=Depends(get_current_user)):
             get_query_cache().clear_session(request.session_id)
 
         try:
-            df, metadata = await _load_scoped_dataset(company, role, employee_code)
+            df, metadata = await _load_scoped_dataset(company_raw, company, role, employee_code, session=session)
         except ValueError as e:
             text = str(e)
             status = 404 if "No data found for your employee account" in text else 400
@@ -267,11 +318,16 @@ async def chat_stream(request: ChatRequest, user=Depends(get_current_user)):
 
     if not request.message:
         raise HTTPException(status_code=400, detail="message is required for streaming")
+    try:
+        check_guardrails(request.message)
+    except GuardrailViolation as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
     async def event_stream():
         session = get_session_manager().get_or_create(request.session_id)
         employee_code = str(user.get("sub", "")).strip()
-        company = str(user.get("company", "")).strip()
+        company_raw = str(user.get("company", "")).strip()
+        company = sanitize_company_name(company_raw)
         role = str(user.get("role", "employee")).strip().lower()
         if not employee_code or not company:
             raise HTTPException(status_code=401, detail="Invalid token payload.")
@@ -300,7 +356,7 @@ async def chat_stream(request: ChatRequest, user=Depends(get_current_user)):
             return
 
         try:
-            df, metadata = await _load_scoped_dataset(company, role, employee_code)
+            df, metadata = await _load_scoped_dataset(company_raw, company, role, employee_code, session=session)
         except ValueError as e:
             err = str(e)
             yield json.dumps({"token": err, "done": False}) + "\n"
@@ -348,6 +404,8 @@ async def chat_stream(request: ChatRequest, user=Depends(get_current_user)):
                 df,
                 previous_sql=session.last_successful_sql,
             )
+            for sql in sql_queries:
+                validate_sql(sql, allowed_tables={"dataset"})
             result_dfs = execute_multiple(sql_queries, df)
             result_df = merge_results(result_dfs)
             if not result_df.empty and sql_queries:
@@ -470,4 +528,18 @@ async def cache_info():
         "company_cache": company_cache.info(),
         "query_cache_size": query_cache.size(),
     }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

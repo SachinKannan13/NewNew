@@ -285,6 +285,7 @@ def _build_prompt(
         parts.extend(["", "Recent conversation:", history_str])
 
     parts.extend(["", f"User question: {question}"])
+    parts.extend(["", "Response instructions:", "Explain to a business manager.", "Highlight trends and anomalies when present.", "Provide practical recommendations and suggested follow-ups."])
 
     return "\n".join(parts)
 
@@ -571,4 +572,6 @@ def suggest_chart_type(
         return {"type": "table", "x": x_col, "y": y_col, "title": "Results"}
 
     return {"type": "bar", "x": x_col, "y": y_col, "title": f"{y_col} by {x_col}"}
+
+
 

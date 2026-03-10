@@ -47,6 +47,13 @@ class Settings(BaseSettings):
     api_port: int = 8000
     api_version: str = "1.0.0"
 
+    # RAG / memory
+    rag_docs_path: str = "docs"
+
+    # Security / middleware
+    rate_limit_per_minute: int = 60
+    redis_url: Optional[str] = None
+
     @field_validator("debug", mode="before")
     @classmethod
     def _coerce_debug(cls, value):

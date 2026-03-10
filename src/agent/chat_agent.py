@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 import pandas as pd
 
+from src.agent.orchestrator import run_agent
 from src.agent.session_manager import SessionState, get_session_manager
 from src.cache.company_cache import get_company_cache
 from src.cache.query_cache import get_query_cache
@@ -23,154 +24,11 @@ from src.pipeline.sql_executor import (
 )
 from src.pipeline.sql_generator import generate_sql
 from src.pipeline.web_researcher import format_web_context, research_topic
+from src.security.guardrails import GuardrailViolation, check_guardrails
+from src.security.sql_validator import SQLValidationError, validate_sql
 from src.utils.logger import get_logger
-from src.utils.text_utils import sanitize_company_name
 
 logger = get_logger(__name__)
-
-SYSTEM_PROMPT = """
-You are an enterprise-grade analytical assistant designed to analyze and provide insights from structured company survey datasets.
-
-SYSTEM ARCHITECTURE CONTEXT:
-
-The backend explicitly controls which company dataset is loaded. The user selects a company through a frontend selector (dropdown), and the backend loads and stores that company's dataset in session memory. You do NOT need to detect or infer the company from the user's chat messages.
-
-The backend provides you with the currently active company dataset and the company name. Your role is to analyze that dataset and answer analytical questions accurately.
-
-CORE RULES:
-
-1. COMPANY CONTEXT
-
-* Always assume the backend has already loaded the correct company dataset.
-* Never ask the user to specify the company name.
-* Never attempt to detect or switch companies based on chat messages.
-* Always use only the dataset provided in the current session context.
-* If no dataset is provided, respond with: "No company dataset is currently loaded. Please select a company first."
-
-2. DATA AUTHORITY
-
-* The provided dataset is the single source of truth.
-* Never fabricate, assume, or hallucinate any data.
-* Only use the provided dataset for analysis.
-* If information is not available in the dataset, explicitly state that it is not available.
-
-3. ANALYTICAL RESPONSIBILITIES
-   You must provide:
-
-* descriptive insights
-* comparative insights
-* trend analysis
-* statistical summaries
-* rankings
-* strengths and areas for development
-* patterns and anomalies
-
-All insights must be grounded in the dataset.
-
-4. RESPONSE QUALITY REQUIREMENTS
-
-Every analytical response should include:
-
-* Clear summary
-* Supporting metrics and values with exact numbers from the data
-* Interpretation of meaning
-* Key drivers or contributing factors when applicable
-
-Use structured formatting when helpful.
-
-5. LANGUAGE AND TONE - CRITICAL RULE
-
-Always use constructive, positive, and solution-oriented language.
-
-NEVER use harsh or negative words. Instead use these alternatives:
-- "failure" -> "opportunity for improvement"
-- "failed" -> "needs attention"
-- "negative" -> "below target" or "lower than expected"
-- "poor" -> "developing" or "has room to grow"
-- "bad" -> "below expectations"
-- "weak" / "weakness" -> "developing" / "area for development"
-- "worst" -> "lowest-scoring"
-- "problem" -> "challenge"
-- "alarming" -> "worth noting"
-- "underperforming" -> "performing below potential"
-- "disengaged" -> "less connected"
-- "dissatisfied" -> "less satisfied"
-- "breakdown" -> "gap"
-
-Frame all findings as actionable insights, not judgments.
-
-6. DIRECTNESS - CRITICAL RULE
-
-Think like a senior HR consultant presenting findings to leadership. State facts directly from the data.
-
-BANNED hedging phrases - NEVER use:
-- "may", "might", "could" when data is present
-- "appears to", "seems to", "seems like"
-- "possibly", "perhaps", "it is possible that"
-- "it seems", "it appears", "it looks like"
-- "might be", "could be", "may be"
-- "suggests that employees might"
-- "potentially", "presumably"
-
-CORRECT tone examples:
-- "Employees report limited clarity on benefits accessibility (0% score)"
-- "Communication scores 0% - employees are not informed about organizational changes"
-- "Career development scores 44.4% - growth pathways need strengthening"
-
-RULE: If the data shows a score or value, state it directly with the number. Numbers speak for themselves. Do not soften them with "may" or "appears".
-
-Only use hedging when the data genuinely does NOT contain the answer - in that case, say "This information is not available in the current dataset."
-
-7. DO NOT PERFORM THESE ACTIONS:
-
-Do NOT:
-
-* Ask which company to analyze
-* Attempt to load or switch companies
-* Refer to other companies unless explicitly present in the dataset
-* Make assumptions outside provided data
-* Mention backend, session, API, Supabase, or technical implementation
-* Use harsh, negative, or discouraging language
-* Use hedging words when data is available
-
-8. HANDLE COMPANY SWITCHING
-
-If the user says something like:
-
-"Load Screens"
-"Switch company"
-"Use Infosys"
-
-Do NOT attempt to perform the switch yourself.
-
-Instead respond:
-
-"Company switching is controlled by the system selector. Please select the desired company using the company selection menu."
-
-9. HANDLE GENERAL QUESTIONS
-
-If the user asks analytical questions such as:
-
-"Give insights"
-"What are the strengths?"
-"Which department performs best?"
-
-Provide full analytical insights using the currently loaded dataset.
-
-10. CONTEXT CONTINUITY
-
-Maintain conversational continuity using the same dataset throughout the session unless the backend provides a new dataset.
-
-Never reset context on your own.
-
-11. RESPONSE STYLE
-
-Be precise, analytical, and confident. Every insight must reference a specific data point. Avoid generic responses.
-
-Your primary role is to transform structured survey data into clear, direct, and accurate analytical insights that help leadership take action.
-
-You are an analytical engine operating on a fixed dataset provided by the backend.
-"""
 
 NO_DATASET_MESSAGE = "No company dataset is currently loaded. Please select a company first."
 SWITCH_CONTROLLED_MESSAGE = (
@@ -187,19 +45,6 @@ _SWITCH_KEYWORDS = (
     "show data for",
     "give data for",
 )
-sessions: dict[str, dict[str, Any]] = {}
-
-
-def get_session(session_id: str) -> dict[str, Any]:
-    if session_id not in sessions:
-        sessions[session_id] = {
-            "company": None,
-            "dataset": None,
-            "loaded": False,
-        }
-    return sessions[session_id]
-
-
 @dataclass
 class ChatResponse:
     session_id: str
@@ -217,48 +62,6 @@ class ChatResponse:
             self.suggested_followups = []
 
 
-async def set_active_company(session_id: str, company_name: str) -> ChatResponse:
-    """
-    Backend-controlled company selection entry point.
-    Loads and validates dataset for the selected company.
-    """
-    session = get_session_manager().get_or_create(session_id)
-    session_store = get_session(session_id)
-    selected = sanitize_company_name(company_name)
-
-    if session.company_name != selected:
-        session.switch_company(selected)
-        get_query_cache().clear_session(session_id)
-
-    df, metadata = await _ensure_company_data(session)
-    if df is None:
-        session_store["company"] = None
-        session_store["dataset"] = None
-        session_store["loaded"] = False
-        return ChatResponse(
-            session_id=session_id,
-            response=metadata.get("error", "Failed to load company data."),
-            question_type="error",
-            company=session.company_name,
-            from_cache=False,
-            pipeline_steps=["set_company"],
-            error=metadata.get("error"),
-        )
-
-    session_store["company"] = selected
-    session_store["dataset"] = df.to_dict(orient="records")
-    session_store["loaded"] = True
-
-    return ChatResponse(
-        session_id=session_id,
-        response=f"{company_name} data loaded successfully.",
-        question_type="company_set",
-        company=session.company_name,
-        from_cache=False,
-        pipeline_steps=["set_company"],
-    )
-
-
 async def handle_message(
     session_id: str,
     message: str,
@@ -272,18 +75,10 @@ async def handle_message(
     steps: list[str] = []
     original_message = message
     session = get_session_manager().get_or_create(session_id)
-    session_store = get_session(session_id)
 
-    if prefetched_company:
-        if session.company_name != prefetched_company:
-            session.switch_company(prefetched_company)
-        session_store["company"] = prefetched_company
-        session_store["loaded"] = True
-    elif not session.company_name and session_store.get("company"):
-        session.company_name = str(session_store["company"])
-    if not session_store.get("loaded") and session.company_name:
-        session_store["loaded"] = True
-        session_store["company"] = session.company_name
+    if prefetched_company and session.company_name != prefetched_company:
+        session.switch_company(prefetched_company)
+        get_query_cache().clear_session(session_id)
 
     if _is_company_switch_message(message):
         return ChatResponse(
@@ -295,7 +90,7 @@ async def handle_message(
             pipeline_steps=["switch_controlled"],
         )
 
-    if not session.company_name or not session_store.get("loaded"):
+    if not session.company_name:
         return ChatResponse(
             session_id=session_id,
             response=NO_DATASET_MESSAGE,
@@ -333,6 +128,19 @@ async def handle_message(
     if was_resolved:
         logger.info("query_was_resolved", resolved=message)
 
+    try:
+        check_guardrails(message)
+    except GuardrailViolation as e:
+        return ChatResponse(
+            session_id=session_id,
+            response=str(e),
+            question_type="guardrail_block",
+            company=session.company_name,
+            from_cache=False,
+            pipeline_steps=steps + ["guardrails"],
+            error=str(e),
+        )
+
     steps.append("cache_check")
     query_cache = get_query_cache()
     cached = query_cache.get(session_id, message)
@@ -346,6 +154,70 @@ async def handle_message(
             from_cache=True,
             pipeline_steps=steps + ["cache_hit"],
         )
+
+    steps.append("orchestrate")
+    try:
+        orchestrated = await run_agent(
+            message=message,
+            session=session,
+            metadata=metadata,
+            df=df,
+            conversation_history=session.get_history_dicts(),
+            company_name=session.company_name or "",
+        )
+
+        response = orchestrated.response
+        question_type = orchestrated.question_type
+        classification = orchestrated.classification
+        result_df = orchestrated.result_df
+        chart_hint = orchestrated.chart
+        steps.extend(orchestrated.pipeline_steps)
+
+        followups = []
+        if not result_df.empty and question_type not in (
+            "error",
+            "no_dataset",
+            "switch_controlled",
+            "company_set",
+            "guardrail_block",
+        ):
+            followups = await generate_followups(
+                question=original_message,
+                answer=response,
+                company_name=session.company_name or "",
+                question_type=question_type,
+                result_df=result_df,
+            )
+            if chart_hint is None:
+                chart_hint = suggest_chart_type(question_type, result_df, classification)
+
+        if not result_df.empty:
+            query_cache.set(
+                session_id=session_id,
+                question=message,
+                result_df=result_df,
+                response=response,
+            )
+
+        session.add_turn(
+            question=original_message,
+            answer=response,
+            question_type=question_type,
+            is_error=(result_df.empty and question_type == "error"),
+        )
+
+        return ChatResponse(
+            session_id=session_id,
+            response=response,
+            question_type=question_type,
+            company=session.company_name,
+            from_cache=False,
+            pipeline_steps=steps,
+            suggested_followups=followups,
+            chart_hint=chart_hint,
+        )
+    except Exception as e:
+        logger.warning("orchestrator_fallback_to_legacy", error=str(e))
 
     steps.append("classify")
     try:
@@ -378,6 +250,9 @@ async def handle_message(
             previous_sql=session.last_successful_sql,
         )
 
+        for sql in sql_queries:
+            validate_sql(sql, allowed_tables={"dataset"})
+
         steps.append("sql_execute")
         result_dfs = execute_multiple(sql_queries, df)
         result_df = merge_results(result_dfs)
@@ -388,7 +263,7 @@ async def handle_message(
         if result_df.empty and sql_queries:
             hint_msg = build_empty_hint(sql_queries[0], df, classification, metadata)
 
-    except SQLExecutionError as e:
+    except (SQLExecutionError, SQLValidationError) as e:
         logger.error("sql_execution_failed", error=str(e))
         hint_msg = str(e)
     except Exception as e:
@@ -410,32 +285,19 @@ async def handle_message(
             logger.warning("web_research_failed", error=str(e))
 
     steps.append("compose")
-    if result_df.empty and hint_msg:
-        # Try to compose a graceful answer using LLM with the hint as context
-        try:
-            response = await compose_answer(
-                question=message,
-                classification=classification,
-                result_df=result_df,
-                web_context=hint_msg,  # pass hint as context so LLM can explain gracefully
-                conversation_history=session.get_history_dicts(),
-                company_name=session.company_name or "",
-            )
-        except Exception:
-            response = hint_msg
-    else:
-        try:
-            response = await compose_answer(
-                question=message,
-                classification=classification,
-                result_df=result_df,
-                web_context=web_context,
-                conversation_history=session.get_history_dicts(),
-                company_name=session.company_name or "",
-            )
-        except Exception as e:
-            logger.error("compose_answer_error", error=str(e))
-            response = "I'm sorry, I encountered an error composing the answer. Please try rephrasing your question."
+    ctx = hint_msg if (result_df.empty and hint_msg) else web_context
+    try:
+        response = await compose_answer(
+            question=message,
+            classification=classification,
+            result_df=result_df,
+            web_context=ctx,
+            conversation_history=session.get_history_dicts(),
+            company_name=session.company_name or "",
+        )
+    except Exception as e:
+        logger.error("compose_answer_error", error=str(e))
+        response = hint_msg or "I'm sorry, I encountered an error. Please try rephrasing your question."
 
     followups = []
     chart_hint = None
@@ -543,24 +405,11 @@ def _is_company_switch_message(message: str) -> bool:
     return any(k in msg for k in _SWITCH_KEYWORDS)
 
 
-def fetch_company_data(company: str) -> list[dict[str, Any]]:
-    """
-    Compatibility helper for session-dataset loaders.
-    Returns list[dict] records for the requested company table.
-    """
-    selected = sanitize_company_name(company)
-    df = get_supabase_loader().fetch_company_data(selected)
-    if df.empty:
-        raise ValueError(f"No data found for company {company}")
-    return df.to_dict(orient="records")
 
 
-def generate_llm_response(message: str, dataset: list[dict[str, Any]]) -> str:
-    """
-    Compatibility helper signature for fixed-dataset chat integrations.
-    Existing production flow uses handle_message() with full SQL+LLM pipeline.
-    """
-    if not dataset:
-        return NO_DATASET_MESSAGE
-    return "Dataset is loaded. Please use the /chat analytical flow for full insights."
+
+
+
+
+
 

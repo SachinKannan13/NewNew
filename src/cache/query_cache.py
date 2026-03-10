@@ -29,30 +29,13 @@ class QueryCache:
             ttl=ttl_hours * 3600,
         )
 
-    def get(
-        self,
-        session_id: str,
-        question: str,
-        constraint_check: Optional[dict] = None,
-    ) -> Optional[tuple[pd.DataFrame, str]]:
-        """
-        Return (result_df, response) if cached, not expired, and constraints match.
-
-        constraint_check: optional dict with keys like {"filters": {...}}
-        used to detect if cached result satisfies tighter filters than before.
-        """
+    def get(self, session_id: str, question: str) -> Optional[tuple[pd.DataFrame, str]]:
         key = _make_cache_key(session_id, question)
         entry = self._store.get(key)
         if entry is None:
             return None
-        result_df, response = entry
-
-        if constraint_check and not self._constraints_satisfied(result_df, constraint_check):
-            logger.debug("query_cache_constraint_mismatch", key=key[:8])
-            return None
-
         logger.debug("query_cache_hit", key=key[:8])
-        return result_df, response
+        return entry
 
     def set(
         self,
@@ -65,19 +48,6 @@ class QueryCache:
         self._store[key] = (result_df, response)
         logger.debug("query_cache_set", key=key[:8])
         return key
-
-    def _constraints_satisfied(self, result_df: pd.DataFrame, constraint_check: dict) -> bool:
-        """
-        Check if the cached DataFrame satisfies constraint filters.
-        """
-        filters: dict = constraint_check.get("filters", {})
-        for col, _ in filters.items():
-            if col not in result_df.columns:
-                return False
-            unique_vals = result_df[col].dropna().unique()
-            if len(unique_vals) > 1:
-                return False
-        return True
 
     def clear(self) -> None:
         self._store.clear()
@@ -99,13 +69,8 @@ class SessionQueryCache:
         self._cache = QueryCache(ttl_hours=ttl_hours)
         self._session_keys: dict[str, set[str]] = {}
 
-    def get(
-        self,
-        session_id: str,
-        question: str,
-        constraint_check: Optional[dict] = None,
-    ) -> Optional[tuple[pd.DataFrame, str]]:
-        return self._cache.get(session_id, question, constraint_check)
+    def get(self, session_id: str, question: str) -> Optional[tuple[pd.DataFrame, str]]:
+        return self._cache.get(session_id, question)
 
     def set(
         self,

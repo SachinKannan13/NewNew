@@ -1,4 +1,4 @@
-﻿import re
+import re
 import sqlite3
 from typing import Any, Optional
 
@@ -67,27 +67,6 @@ def _execute_on_connection(sql: str, conn: sqlite3.Connection) -> pd.DataFrame:
     except (sqlite3.Error, pd.errors.DatabaseError) as e:
         logger.warning("sql_execution_error", error=str(e), sql=sql[:300])
         raise SQLExecutionError(str(e)) from e
-
-
-def execute_sql(sql: str, df: pd.DataFrame) -> pd.DataFrame:
-    """
-    Execute a SQL query on an in-memory SQLite instance loaded with df.
-
-    Raises SQLExecutionError on failure.
-    """
-    value_lookup = _build_string_value_lookup(df)
-    prepared_sql = resolve_sql_string_values(sql, df, value_lookup)
-
-    conn: Optional[sqlite3.Connection] = None
-    try:
-        conn = sqlite3.connect(":memory:")
-        conn.execute("PRAGMA case_sensitive_like = OFF;")
-        conn.row_factory = sqlite3.Row
-        df.to_sql("dataset", conn, index=False, if_exists="replace")
-        return _execute_on_connection(prepared_sql, conn)
-    finally:
-        if conn:
-            conn.close()
 
 
 def execute_multiple(sqls: list[str], df: pd.DataFrame) -> list[pd.DataFrame]:
