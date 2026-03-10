@@ -272,3 +272,54 @@ Cache TTLs are configurable via `.env`.
 Place `.txt`, `.md`, or `.rst` files in the `docs/` folder. These are loaded at startup and used to answer general/benchmark questions via semantic retrieval.
 
 If no docs are present, RAG is silently skipped.
+
+---
+
+## System Requirements
+
+### To Run Locally
+
+| Requirement | Minimum | Notes |
+|---|---|---|
+| **Python** | 3.10+ | Uses `match`, `X \| Y` type hints, `from __future__ import annotations` |
+| **RAM** | 512 MB | pandas loads full company DataFrame into memory per session |
+| **Disk** | 500 MB | For all pip dependencies |
+| **CPU** | Any | No GPU needed — no heavy ML libraries |
+| **OS** | Windows / Mac / Linux | No OS-specific code |
+
+### External Services Required
+
+| Service | Required | Purpose |
+|---|---|---|
+| **Anthropic API key** | Yes | Powers all LLM calls (Claude) |
+| **Supabase project** | Yes | Stores survey data + credentials |
+| **Tavily API key** | No | Only for external web search questions |
+| **Redis** | No | Rate limiter falls back to in-memory |
+
+### For Deployment
+
+| Platform | Requirements |
+|---|---|
+| **Vercel** | Free tier works — ~300-400 MB deps, under 500 MB limit |
+| **Render** | Free tier (512 MB RAM) — may be tight if dataset is large; 1 GB recommended |
+| **Any VPS** | 1 GB RAM, Python 3.10+, pip |
+
+### Python Package Versions
+
+```
+Python     >= 3.10
+FastAPI    == 0.115.6
+Uvicorn    == 0.32.1
+pandas     == 2.2.3
+numpy      == 2.2.0
+anthropic  >= 0.50.0
+supabase   == 2.10.0
+```
+
+### What You Do NOT Need
+
+- Docker
+- GPU / CUDA
+- Node.js
+- Any database installed locally (Supabase is remote, SQLite is in-memory)
+- Redis (optional, has fallback)
