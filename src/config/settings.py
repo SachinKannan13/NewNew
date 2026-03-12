@@ -24,11 +24,6 @@ class Settings(BaseSettings):
     # Web search
     web_search_api_key: Optional[str] = None
 
-    # JWT
-    jwt_secret: str
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 60
-
     # Logging
     log_level: str = "INFO"
     debug: bool = False

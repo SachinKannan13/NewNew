@@ -2,11 +2,10 @@ import asyncio
 import json
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import AliasChoices, BaseModel, Field
+from pydantic import BaseModel, Field
 
-from auth import authenticate_user, get_current_user
 from src.agent.chat_agent import handle_message
 from src.agent.session_manager import get_session_manager
 from src.cache.company_cache import get_company_cache
@@ -113,14 +112,32 @@ class ChatRequest(BaseModel):
         max_length=4000,
         examples=["hi"],
     )
+    company: str = Field(
+        ...,
+        min_length=1,
+        max_length=128,
+        examples=["AcmeCorp"],
+    )
+    employee_code: str = Field(
+        ...,
+        min_length=1,
+        max_length=128,
+        examples=["EMP001"],
+    )
+    role: str = Field(
+        default="admin",
+        examples=["admin"],
+    )
 
     model_config = {
         "json_schema_extra": {
             "examples": [
-                {"session_id": "user-abc-123", "message": "hi"},
                 {
                     "session_id": "user-abc-123",
                     "message": "What is the average score by department?",
+                    "company": "AcmeCorp",
+                    "employee_code": "EMP001",
+                    "role": "admin",
                 },
             ]
         }
@@ -138,18 +155,6 @@ class ChatResponse(BaseModel):
     error: Optional[str] = None
     suggested_followups: list[str] = Field(default_factory=list)
     chart_hint: Optional[dict] = None
-
-
-class LoginRequest(BaseModel):
-    username: str = Field(
-        ...,
-        min_length=1,
-        max_length=128,
-        validation_alias=AliasChoices("username", "employee_code"),
-        serialization_alias="username",
-    )
-    password: str = Field(..., min_length=1, max_length=256)
-    company: str = Field(..., min_length=1, max_length=128)
 
 
 class SessionResetRequest(BaseModel):
@@ -173,27 +178,17 @@ class HealthResponse(BaseModel):
     cached_companies: list[str]
 
 
-@router.post("/login")
-async def login(request: LoginRequest):
-    token = authenticate_user(
-        employee_code=request.username,
-        password=request.password,
-        company=request.company,
-    )
-    return {"token": token}
-
-
 @router.post("/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest, user=Depends(get_current_user)):
+async def chat(request: ChatRequest):
     """Process a chat message and return a response."""
     try:
         relatable_engine = get_relatable_engine()
 
         session = get_session_manager().get_or_create(request.session_id)
-        employee_code = str(user.get("sub", "")).strip()
-        company_raw = str(user.get("company", "")).strip()
+        employee_code = request.employee_code.strip()
+        company_raw = request.company.strip()
         company = sanitize_company_name(company_raw)
-        role = str(user.get("role", "employee")).strip().lower()
+        role = request.role.strip().lower()
         if not employee_code or not company:
             raise HTTPException(status_code=401, detail="Invalid token payload.")
 
@@ -302,7 +297,7 @@ async def chat(request: ChatRequest, user=Depends(get_current_user)):
 
 
 @router.post("/chat/stream")
-async def chat_stream(request: ChatRequest, user=Depends(get_current_user)):
+async def chat_stream(request: ChatRequest):
     """
     Stream a chat response token by token (SSE-style NDJSON).
     Each chunk: {"token": "...", "done": false}
@@ -325,12 +320,12 @@ async def chat_stream(request: ChatRequest, user=Depends(get_current_user)):
 
     async def event_stream():
         session = get_session_manager().get_or_create(request.session_id)
-        employee_code = str(user.get("sub", "")).strip()
-        company_raw = str(user.get("company", "")).strip()
+        employee_code = request.employee_code.strip()
+        company_raw = request.company.strip()
         company = sanitize_company_name(company_raw)
-        role = str(user.get("role", "employee")).strip().lower()
+        role = request.role.strip().lower()
         if not employee_code or not company:
-            raise HTTPException(status_code=401, detail="Invalid token payload.")
+            raise HTTPException(status_code=400, detail="company and employee_code are required.")
 
         session.set_identity(
             employee_code=employee_code,
