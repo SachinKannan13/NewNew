@@ -174,6 +174,9 @@ class SessionResetResponse(BaseModel):
 class HealthResponse(BaseModel):
     status: str
     version: str
+    build: str
+    build_ts: str
+    pipeline: str
     active_sessions: int
     cached_companies: list[str]
 
@@ -454,6 +457,8 @@ async def chat_stream(request: ChatRequest):
 @router.get("/health", response_model=HealthResponse)
 async def health():
     """Health check endpoint."""
+    from main import BUILD_TIMESTAMP, BUILD_VERSION
+
     settings = get_settings()
     session_mgr = get_session_manager()
     company_cache = get_company_cache()
@@ -461,6 +466,9 @@ async def health():
     return HealthResponse(
         status="ok",
         version=settings.api_version,
+        build=BUILD_VERSION,
+        build_ts=BUILD_TIMESTAMP,
+        pipeline="optimized (2-3 LLM calls)",
         active_sessions=session_mgr.active_count(),
         cached_companies=list(company_cache.info().keys()),
     )

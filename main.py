@@ -1,5 +1,6 @@
 import os
 import sys
+from datetime import datetime, timezone
 
 # Ensure the chatbot package root is on the path.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -17,6 +18,9 @@ from src.utils.logger import get_logger, setup_logging
 
 logger = get_logger(__name__)
 
+BUILD_VERSION = "v2.1.0-optimized"
+BUILD_TIMESTAMP = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -25,9 +29,12 @@ async def lifespan(app: FastAPI):
     settings = get_settings()
     logger.info(
         "app_startup",
+        build=BUILD_VERSION,
+        build_ts=BUILD_TIMESTAMP,
         model=settings.llm_model,
         debug=settings.debug,
         log_level=settings.log_level,
+        pipeline="optimized (2-3 LLM calls)",
     )
     yield
     logger.info("app_shutdown")
