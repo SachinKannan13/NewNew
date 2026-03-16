@@ -307,8 +307,8 @@ async def chat_stream(request: ChatRequest):
         SWITCH_CONTROLLED_MESSAGE,
         _is_company_switch_message,
     )
-    from src.pipeline.answer_composer import generate_followups, stream_answer, suggest_chart_type
-    from src.pipeline.query_preprocessor import correct_query, resolve_followup
+    from src.pipeline.answer_composer import stream_answer, suggest_chart_type
+    from src.pipeline.query_preprocessor import preprocess_query
     from src.pipeline.sql_executor import execute_multiple, merge_results
 
     if not request.message:
@@ -368,13 +368,12 @@ async def chat_stream(request: ChatRequest):
             )
             return
 
-        message, _ = await correct_query(request.message)
-        message, _ = await resolve_followup(
-            message,
+        history = (
             session.get_successful_history_dicts()
             if hasattr(session, "get_successful_history_dicts")
-            else [],
+            else []
         )
+        message, _ = await preprocess_query(request.message, history)
 
         try:
             classification = await classify_question(message, metadata)
@@ -424,13 +423,6 @@ async def chat_stream(request: ChatRequest):
         followups = []
         chart_hint = None
         if not result_df.empty:
-            followups = await generate_followups(
-                question=request.message,
-                answer=complete_response,
-                company_name=company,
-                question_type=classification.get("question_type", "simple"),
-                result_df=result_df,
-            )
             chart_hint = suggest_chart_type(
                 classification.get("question_type", "simple"),
                 result_df,

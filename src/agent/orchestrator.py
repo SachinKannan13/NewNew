@@ -44,6 +44,7 @@ class OrchestratorResult:
     classification: dict[str, Any]
     result_df: pd.DataFrame
     chart: dict[str, Any] | None = None
+    followups: list[str] = field(default_factory=list)
     tool_outputs: dict[str, Any] = field(default_factory=dict)
     pipeline_steps: list[str] = field(default_factory=list)
 
@@ -89,7 +90,7 @@ async def run_agent(
     context = mem.retrieve_context(message)
 
     with timer("agent_orchestration_ms"):
-        plan = await _plan_tools(message)
+        plan = _heuristic_plan(message)
     log_agent_plan(plan)
 
     tools = {
@@ -172,7 +173,7 @@ async def run_agent(
     web_context = "\n\n".join(p for p in web_context_parts if p)
 
     with timer("answer_compose_ms"):
-        response = await compose_answer(
+        response, followups = await compose_answer(
             question=message,
             classification=classification,
             result_df=result_df,
@@ -190,6 +191,7 @@ async def run_agent(
         classification=classification,
         result_df=result_df,
         chart=chart_data,
+        followups=followups,
         tool_outputs=tool_outputs,
         pipeline_steps=pipeline_steps,
     )

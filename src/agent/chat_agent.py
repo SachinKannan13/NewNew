@@ -13,9 +13,9 @@ from src.cache.query_cache import get_query_cache
 from src.data.data_cleaner import clean_dataframe
 from src.data.schema_analyzer import analyze_schema
 from src.data.supabase_loader import get_supabase_loader
-from src.pipeline.answer_composer import compose_answer, generate_followups, suggest_chart_type
+from src.pipeline.answer_composer import compose_answer, suggest_chart_type
 from src.pipeline.question_classifier import classify_question
-from src.pipeline.query_preprocessor import correct_query, resolve_followup
+from src.pipeline.query_preprocessor import preprocess_query
 from src.pipeline.sql_executor import (
     SQLExecutionError,
     build_empty_hint,
@@ -117,16 +117,11 @@ async def handle_message(
                 error=metadata.get("error"),
             )
 
-    steps.append("correct_query")
-    message, was_corrected = await correct_query(message)
-    if was_corrected:
-        logger.info("query_was_corrected", original=original_message, corrected=message)
-
-    steps.append("resolve_followup")
+    steps.append("preprocess_query")
     successful_history = session.get_successful_history_dicts()
-    message, was_resolved = await resolve_followup(message, successful_history)
-    if was_resolved:
-        logger.info("query_was_resolved", resolved=message)
+    message, was_changed = await preprocess_query(message, successful_history)
+    if was_changed:
+        logger.info("query_preprocessed", original=original_message, result=message)
 
     try:
         check_guardrails(message)
@@ -171,9 +166,9 @@ async def handle_message(
         classification = orchestrated.classification
         result_df = orchestrated.result_df
         chart_hint = orchestrated.chart
+        followups = orchestrated.followups
         steps.extend(orchestrated.pipeline_steps)
 
-        followups = []
         if not result_df.empty and question_type not in (
             "error",
             "no_dataset",
@@ -181,13 +176,6 @@ async def handle_message(
             "company_set",
             "guardrail_block",
         ):
-            followups = await generate_followups(
-                question=original_message,
-                answer=response,
-                company_name=session.company_name or "",
-                question_type=question_type,
-                result_df=result_df,
-            )
             if chart_hint is None:
                 chart_hint = suggest_chart_type(question_type, result_df, classification)
 
@@ -286,8 +274,9 @@ async def handle_message(
 
     steps.append("compose")
     ctx = hint_msg if (result_df.empty and hint_msg) else web_context
+    followups = []
     try:
-        response = await compose_answer(
+        response, followups = await compose_answer(
             question=message,
             classification=classification,
             result_df=result_df,
@@ -299,7 +288,6 @@ async def handle_message(
         logger.error("compose_answer_error", error=str(e))
         response = hint_msg or "I'm sorry, I encountered an error. Please try rephrasing your question."
 
-    followups = []
     chart_hint = None
     if not result_df.empty and question_type not in (
         "error",
@@ -307,13 +295,6 @@ async def handle_message(
         "switch_controlled",
         "company_set",
     ):
-        followups = await generate_followups(
-            question=original_message,
-            answer=response,
-            company_name=session.company_name or "",
-            question_type=question_type,
-            result_df=result_df,
-        )
         chart_hint = suggest_chart_type(question_type, result_df, classification)
 
     if not result_df.empty:

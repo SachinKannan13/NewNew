@@ -1,3 +1,5 @@
+import json
+import re as _re_module
 from typing import Any, AsyncGenerator, Optional
 
 import pandas as pd
@@ -207,6 +209,20 @@ Your primary role is to transform structured survey data into clear, direct, and
 You are an analytical engine operating on a fixed dataset provided by the backend."""
 
 
+def _extract_followups(text: str) -> tuple[str, list[str]]:
+    """Strip the <!-- FOLLOWUPS: [...] --> block and return (clean_text, followups)."""
+    followups: list[str] = []
+    match = _re_module.search(r"<!--\s*FOLLOWUPS:\s*(\[.*?\])\s*-->", text, _re_module.DOTALL)
+    if match:
+        try:
+            parsed = json.loads(match.group(1))
+            followups = [str(q) for q in parsed[:3]]
+        except Exception:
+            pass
+        text = text[: match.start()].rstrip()
+    return text, followups
+
+
 async def compose_answer(
     question: str,
     classification: dict[str, Any],
@@ -214,10 +230,10 @@ async def compose_answer(
     web_context: str,
     conversation_history: list[dict],
     company_name: str,
-) -> str:
+) -> tuple[str, list[str]]:
     """
-    Compose a final LLM answer, then validate grounding.
-    Falls back to deterministic answer if grounding fails.
+    Compose a final LLM answer with embedded follow-ups.
+    Returns (answer_text, suggested_followups).
     """
     question_type = classification.get("question_type", "simple")
     prompt = _build_prompt(
@@ -234,15 +250,17 @@ async def compose_answer(
     answer = await llm.complete(
         system=_SYSTEM_PROMPT,
         messages=[{"role": "user", "content": prompt}],
-        max_tokens=2000,
+        max_tokens=2200,
         temperature=0.1,
     )
 
+    answer, followups = _extract_followups(answer)
+
     if not _is_grounded(answer, result_df, question_type):
         logger.warning("answer_not_grounded", question_type=question_type)
-        return _rewrite_positive_language(_deterministic_answer(question_type, result_df))
+        return _rewrite_positive_language(_deterministic_answer(question_type, result_df)), followups
 
-    return _rewrite_positive_language(answer)
+    return _rewrite_positive_language(answer), followups
 
 
 def _build_prompt(
@@ -285,7 +303,18 @@ def _build_prompt(
         parts.extend(["", "Recent conversation:", history_str])
 
     parts.extend(["", f"User question: {question}"])
-    parts.extend(["", "Response instructions:", "Explain to a business manager.", "Highlight trends and anomalies when present.", "Provide practical recommendations and suggested follow-ups."])
+    parts.extend([
+        "",
+        "Response instructions:",
+        "Explain to a business manager.",
+        "Highlight trends and anomalies when present.",
+        "Provide practical recommendations.",
+        "",
+        "IMPORTANT: At the very end of your response, on a NEW line, output exactly one follow-up block:",
+        '<!-- FOLLOWUPS: ["question 1", "question 2", "question 3"] -->',
+        "These 3 follow-up questions must be specific continuations of THIS question,",
+        "referencing actual entity names/metrics from the data. Keep each under 12 words.",
+    ])
 
     return "\n".join(parts)
 
