@@ -423,7 +423,10 @@ async def chat_stream(request: ChatRequest):
             yield json.dumps({"token": chunk, "done": False}) + "\n"
 
         complete_response = "".join(full_response)
-        followups = []
+
+        from src.pipeline.answer_composer import _extract_followups
+        clean_response, followups = _extract_followups(complete_response)
+
         chart_hint = None
         if not result_df.empty:
             chart_hint = suggest_chart_type(
@@ -434,7 +437,7 @@ async def chat_stream(request: ChatRequest):
 
         session.add_turn(
             question=request.message,
-            answer=complete_response,
+            answer=clean_response,
             question_type=classification.get("question_type", "simple"),
             is_error=result_df.empty,
         )

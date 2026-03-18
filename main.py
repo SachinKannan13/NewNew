@@ -22,6 +22,32 @@ BUILD_VERSION = "v2.1.0-optimized"
 BUILD_TIMESTAMP = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+async def _prewarm_cache():
+    """Load known company data into cache at startup so first request is fast."""
+    from src.cache.company_cache import get_company_cache
+    from src.data.data_cleaner import clean_dataframe
+    from src.data.schema_analyzer import analyze_schema
+    from src.data.supabase_loader import get_supabase_loader
+
+    prewarm_companies = ["Qube"]
+    company_cache = get_company_cache()
+
+    for company in prewarm_companies:
+        if company_cache.get(company):
+            logger.info("prewarm_skip_cached", company=company)
+            continue
+        try:
+            logger.info("prewarm_start", company=company)
+            loader = get_supabase_loader()
+            raw_df = loader.fetch_company_data(company)
+            df = clean_dataframe(raw_df)
+            metadata = await analyze_schema(df)
+            company_cache.set(company, df, metadata)
+            logger.info("prewarm_complete", company=company, rows=len(df))
+        except Exception as e:
+            logger.warning("prewarm_failed", company=company, error=str(e))
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application startup/shutdown lifecycle."""
@@ -36,6 +62,7 @@ async def lifespan(app: FastAPI):
         log_level=settings.log_level,
         pipeline="optimized (2-3 LLM calls)",
     )
+    await _prewarm_cache()
     yield
     logger.info("app_shutdown")
 
