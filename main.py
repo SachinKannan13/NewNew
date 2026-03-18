@@ -18,7 +18,7 @@ from src.utils.logger import get_logger, setup_logging
 
 logger = get_logger(__name__)
 
-BUILD_VERSION = "v2.1.0-optimized"
+BUILD_VERSION = "v3.0.0-simplified"
 BUILD_TIMESTAMP = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
@@ -60,7 +60,7 @@ async def lifespan(app: FastAPI):
         model=settings.llm_model,
         debug=settings.debug,
         log_level=settings.log_level,
-        pipeline="optimized (2-3 LLM calls)",
+        pipeline="simplified (2 LLM calls)",
     )
     await _prewarm_cache()
     yield

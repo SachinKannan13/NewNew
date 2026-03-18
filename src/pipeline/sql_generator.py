@@ -105,7 +105,6 @@ async def generate_sql(
     sql_text = strip_markdown_fences(sql_text)
     queries = [q.strip() for q in sql_text.split("---SQL_BREAK---") if q.strip()]
 
-    # If LLM returned nothing, go straight to rule-based fallback
     if not queries:
         logger.warning("sql_llm_returned_empty", question=question[:100])
         fallback = _rule_based_sql(question_type, classification, metadata, columns)
@@ -127,12 +126,173 @@ async def generate_sql(
                     validated.append(fallback)
 
     if not validated:
-        # All LLM-generated queries failed validation — use rule-based fallback
         logger.warning("sql_all_queries_failed_validation_using_rule_fallback", question=question[:100])
         fallback = _rule_based_sql(question_type, classification, metadata, columns)
         validated = [fallback] if fallback else ["SELECT * FROM dataset LIMIT 100;"]
 
     return validated
+
+
+async def understand_and_generate_sql(
+    raw_question: str,
+    metadata: dict[str, Any],
+    df: pd.DataFrame,
+    conversation_history: list[dict],
+    previous_sql: Optional[str] = None,
+) -> dict[str, Any]:
+    """
+    Single LLM call: fix typos, classify intent, and generate SQL.
+    Returns dict with corrected_question, question_type, sql_queries.
+    """
+    from src.pipeline.question_classifier import pre_classify, _infer_aggregation
+
+    columns = df.columns.tolist()
+
+    fast_type = pre_classify(raw_question)
+    if fast_type:
+        classification = {
+            "question_type": fast_type,
+            "intent": raw_question,
+            "aggregation": _infer_aggregation(fast_type, raw_question),
+            "dimensions": metadata.get("primary_dimension_columns", []),
+            "filters": [],
+        }
+        sql_queries = await generate_sql(raw_question, classification, metadata, df, previous_sql)
+        return {
+            "corrected_question": raw_question,
+            "question_type": fast_type,
+            "classification": classification,
+            "sql_queries": sql_queries,
+        }
+
+    history_ctx = ""
+    if conversation_history:
+        recent = conversation_history[-3:]
+        lines = []
+        for t in recent:
+            lines.append(f"User: {t.get('question', '')}")
+            lines.append(f"Assistant: {t.get('answer', '')[:150]}")
+        history_ctx = "\n".join(lines)
+
+    primary_metric = metadata.get("primary_metric_column", "")
+    primary_dims = metadata.get("primary_dimension_columns", [])
+    col_roles = metadata.get("column_roles", {})
+    object_nunique = df.select_dtypes(include=["object"]).nunique(dropna=True).to_dict()
+
+    role_lines = []
+    for col in columns:
+        info = col_roles.get(col, {})
+        col_type = info.get("type", "unknown")
+        role = info.get("role", "unknown")
+        is_score = info.get("is_score", False)
+        if col_type in ("categorical", "identifier") or (
+            df[col].dtype == object and object_nunique.get(col, 0) < 200
+        ):
+            exact_vals = sorted(df[col].dropna().unique().astype(str).tolist())[:30]
+            role_lines.append(f"  '{col}': {col_type}/{role}, EXACT VALUES: {exact_vals}")
+        elif col_type == "numeric" or is_score:
+            try:
+                col_num = pd.to_numeric(df[col], errors="coerce")
+                role_lines.append(
+                    f"  '{col}': numeric/metric, range=[{col_num.min():.2f}, {col_num.max():.2f}]"
+                )
+            except Exception:
+                role_lines.append(f"  '{col}': numeric/metric")
+        else:
+            role_lines.append(f"  '{col}': {col_type}/{role}")
+
+    combined_prompt = f"""You must do THREE things in one response:
+1. Fix any typos/grammar in the user's question
+2. Classify the question type
+3. Generate the SQL query
+
+Table: dataset
+Columns: {', '.join(f'"{c}"' for c in columns)}
+Primary metric: "{primary_metric}"
+Primary dimensions: {primary_dims}
+
+Column details:
+{chr(10).join(role_lines)}
+
+Sample rows:
+{chr(10).join(str(r) for r in df.head(3).to_dict(orient='records'))}
+"""
+    if history_ctx:
+        combined_prompt += f"\nConversation history:\n{history_ctx}\n"
+    if previous_sql:
+        combined_prompt += f"\nPrevious successful SQL: {previous_sql}\n"
+
+    combined_prompt += f"""
+User's raw question: {raw_question}
+
+Return ONLY valid JSON:
+{{
+  "corrected_question": "<fixed question>",
+  "question_type": "<simple|aggregation|ranking|comparison|count|list|trend|distribution|multi_intent|insights|recommendations>",
+  "sql": "<the SQL query>"
+}}
+
+SQL RULES: Use "dataset" as table, double-quote column names, AVG(CAST("{primary_metric}" AS REAL)) for scores, GROUP BY dimensions. For multi-intent use ---SQL_BREAK--- between queries."""
+
+    llm = get_llm_client()
+    result = await llm.complete_json(
+        system=_SYSTEM_PROMPT,
+        messages=[{"role": "user", "content": combined_prompt}],
+        max_tokens=1500,
+        temperature=0.0,
+    )
+
+    if not isinstance(result, dict) or "sql" not in result:
+        logger.warning("combined_sql_fallback", question=raw_question[:100])
+        classification = {
+            "question_type": "simple",
+            "intent": raw_question,
+            "aggregation": None,
+            "dimensions": metadata.get("primary_dimension_columns", []),
+            "filters": [],
+        }
+        sql_queries = await generate_sql(raw_question, classification, metadata, df, previous_sql)
+        return {
+            "corrected_question": raw_question,
+            "question_type": "simple",
+            "classification": classification,
+            "sql_queries": sql_queries,
+        }
+
+    corrected = result.get("corrected_question", raw_question)
+    q_type = result.get("question_type", "simple")
+    sql_text = strip_markdown_fences(str(result.get("sql", "")))
+    queries = [q.strip() for q in sql_text.split("---SQL_BREAK---") if q.strip()]
+
+    classification = {
+        "question_type": q_type,
+        "intent": corrected,
+        "aggregation": _infer_aggregation(q_type, corrected),
+        "dimensions": metadata.get("primary_dimension_columns", []),
+        "filters": [],
+    }
+
+    validated = []
+    for sql in queries:
+        ok, error = _validate_columns(sql, columns)
+        if ok:
+            validated.append(sql)
+        else:
+            logger.warning("combined_sql_validation_failed", error=error)
+            retry_sql = await _retry_with_error(corrected, sql, error, metadata, df, columns)
+            if retry_sql:
+                validated.append(retry_sql)
+
+    if not validated:
+        fallback = _rule_based_sql(q_type, classification, metadata, columns)
+        validated = [fallback] if fallback else ["SELECT * FROM dataset LIMIT 100;"]
+
+    return {
+        "corrected_question": corrected,
+        "question_type": q_type,
+        "classification": classification,
+        "sql_queries": validated,
+    }
 
 
 def _build_prompt(

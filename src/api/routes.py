@@ -2,10 +2,12 @@ import asyncio
 import json
 from typing import Optional
 
+import pandas as pd
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 
+from src.agent.chat_agent import ChatResponse as AgentChatResponse
 from src.agent.chat_agent import handle_message
 from src.agent.session_manager import get_session_manager
 from src.cache.company_cache import get_company_cache
@@ -15,13 +17,17 @@ from src.data.chat_history_store import get_chat_history_store
 from src.data.data_cleaner import clean_dataframe
 from src.data.schema_analyzer import analyze_schema
 from src.data.supabase_loader import get_supabase_loader
-from src.pipeline.question_classifier import classify_question
-from src.pipeline.relatable_fallback_engine import get_relatable_engine
-from src.pipeline.sql_generator import generate_sql
-from src.utils.text_utils import sanitize_company_name
+from src.pipeline.answer_composer import (
+    _extract_followups,
+    stream_answer,
+    suggest_chart_type,
+)
+from src.pipeline.sql_executor import execute_multiple, merge_results
+from src.pipeline.sql_generator import understand_and_generate_sql
 from src.security.guardrails import GuardrailViolation, check_guardrails
-from src.security.sql_validator import SQLValidationError, validate_sql
+from src.security.sql_validator import validate_sql
 from src.utils.logger import get_logger
+from src.utils.text_utils import sanitize_company_name
 
 logger = get_logger(__name__)
 
@@ -50,8 +56,7 @@ async def _load_scoped_dataset(
     if session is not None:
         scoped_cached = session.get_scoped_dataset(company_key, role, employee_code)
         if scoped_cached is not None:
-            logger.info("cache_hit", layer="session_dataset", company=company_key, session_id=session.session_id)
-            logger.info("using_cached_dataframe", layer="session_dataset", company=company_key, session_id=session.session_id)
+            logger.info("cache_hit", layer="session_dataset", company=company_key)
             return scoped_cached
 
     if _is_admin_role(role):
@@ -82,7 +87,6 @@ async def _load_scoped_dataset(
             raise last_error
         raise ValueError(f"No data found for company '{company_raw}'.")
 
-    logger.info("cache_miss", layer="session_dataset", company=company_key, session_id=getattr(session, "session_id", None))
     last_error = None
     for table_name in table_candidates:
         try:
@@ -98,6 +102,7 @@ async def _load_scoped_dataset(
     if last_error:
         raise last_error
     raise ValueError("No data found for your employee account in this company.")
+
 
 class ChatRequest(BaseModel):
     session_id: str = Field(
@@ -185,8 +190,6 @@ class HealthResponse(BaseModel):
 async def chat(request: ChatRequest):
     """Process a chat message and return a response."""
     try:
-        relatable_engine = get_relatable_engine()
-
         session = get_session_manager().get_or_create(request.session_id)
         employee_code = request.employee_code.strip()
         company_raw = request.company.strip()
@@ -202,65 +205,27 @@ async def chat(request: ChatRequest):
         except GuardrailViolation as e:
             raise HTTPException(status_code=400, detail=str(e))
 
-        session.set_identity(
-            employee_code=employee_code,
-            role=role,
-        )
+        session.set_identity(employee_code=employee_code, role=role)
         if session.company_name != company:
             session.switch_company(company)
             get_query_cache().clear_session(request.session_id)
 
         try:
-            df, metadata = await _load_scoped_dataset(company_raw, company, role, employee_code, session=session)
+            df, metadata = await _load_scoped_dataset(
+                company_raw, company, role, employee_code, session=session,
+            )
         except ValueError as e:
             text = str(e)
             status = 404 if "No data found for your employee account" in text else 400
             raise HTTPException(status_code=status, detail=text)
 
-        message_text = request.message
-        normal_handler = lambda sid, msg: handle_message(
-            session_id=sid,
-            message=msg,
+        result = await handle_message(
+            session_id=request.session_id,
+            message=request.message,
             prefetched_df=df,
             prefetched_metadata=metadata,
             prefetched_company=company,
         )
-
-        confirmation = await relatable_engine.handle_confirmation(
-            session_id=request.session_id,
-            user_message=message_text,
-            normal_handler=normal_handler,
-        )
-        if confirmation.handled:
-            return ChatResponse(
-                session_id=request.session_id,
-                response=confirmation.response,
-                question_type=confirmation.question_type,
-                company=company,
-                from_cache=False,
-                pipeline_steps=["relatable_fallback"],
-                error=None,
-            )
-
-        result = await normal_handler(request.session_id, message_text)
-
-        fallback = await relatable_engine.maybe_run(
-            session_id=request.session_id,
-            user_query=message_text,
-            base_result=result,
-            normal_response_text=result.response,
-            normal_handler=normal_handler,
-        )
-        if fallback.handled:
-            return ChatResponse(
-                session_id=request.session_id,
-                response=fallback.response,
-                question_type=fallback.question_type,
-                company=result.company,
-                from_cache=False,
-                pipeline_steps=result.pipeline_steps + ["relatable_fallback"],
-                error=None,
-            )
 
         non_qa_types = {
             "company_set",
@@ -271,7 +236,7 @@ async def chat(request: ChatRequest):
         if result.question_type not in non_qa_types:
             await asyncio.to_thread(
                 get_chat_history_store().save_turn,
-                question=message_text,
+                question=request.message,
                 answer=result.response,
                 category=result.question_type,
             )
@@ -310,9 +275,6 @@ async def chat_stream(request: ChatRequest):
         SWITCH_CONTROLLED_MESSAGE,
         _is_company_switch_message,
     )
-    from src.pipeline.answer_composer import stream_answer, suggest_chart_type
-    from src.pipeline.query_preprocessor import preprocess_query
-    from src.pipeline.sql_executor import execute_multiple, merge_results
 
     if not request.message:
         raise HTTPException(status_code=400, detail="message is required for streaming")
@@ -330,77 +292,62 @@ async def chat_stream(request: ChatRequest):
         if not employee_code or not company:
             raise HTTPException(status_code=400, detail="company and employee_code are required.")
 
-        session.set_identity(
-            employee_code=employee_code,
-            role=role,
-        )
+        session.set_identity(employee_code=employee_code, role=role)
         if session.company_name != company:
             session.switch_company(company)
             get_query_cache().clear_session(request.session_id)
 
         if _is_company_switch_message(request.message):
             yield json.dumps({"token": SWITCH_CONTROLLED_MESSAGE, "done": False}) + "\n"
-            yield (
-                json.dumps(
-                    {
-                        "done": True,
-                        "followups": [],
-                        "chart_hint": None,
-                        "question_type": "switch_controlled",
-                    }
-                )
-                + "\n"
-            )
+            yield json.dumps({
+                "done": True, "followups": [], "chart_hint": None,
+                "question_type": "switch_controlled",
+            }) + "\n"
             return
 
         try:
-            df, metadata = await _load_scoped_dataset(company_raw, company, role, employee_code, session=session)
+            df, metadata = await _load_scoped_dataset(
+                company_raw, company, role, employee_code, session=session,
+            )
         except ValueError as e:
             err = str(e)
             yield json.dumps({"token": err, "done": False}) + "\n"
-            yield (
-                json.dumps(
-                    {
-                        "done": True,
-                        "followups": [],
-                        "chart_hint": None,
-                        "question_type": "error",
-                    }
-                )
-                + "\n"
-            )
+            yield json.dumps({
+                "done": True, "followups": [], "chart_hint": None,
+                "question_type": "error",
+            }) + "\n"
             return
 
+        # ── STEP 1: Understand + Generate SQL (1 LLM call) ──
         history = (
             session.get_successful_history_dicts()
             if hasattr(session, "get_successful_history_dicts")
             else []
         )
-        message, _ = await preprocess_query(request.message, history)
-
         try:
-            classification = await classify_question(message, metadata)
-        except Exception:
-            classification = {
-                "question_type": "simple",
-                "intent": message,
-                "requires_web_search": False,
-                "aggregation": None,
-                "dimensions": [],
-                "filters": [],
-            }
-
-        import pandas as pd
-
-        result_df = pd.DataFrame()
-        try:
-            sql_queries = await generate_sql(
-                message,
-                classification,
-                metadata,
-                df,
+            sql_result = await understand_and_generate_sql(
+                raw_question=request.message,
+                metadata=metadata,
+                df=df,
+                conversation_history=history,
                 previous_sql=session.last_successful_sql,
             )
+        except Exception as exc:
+            logger.error("stream_step1_failed", error=str(exc))
+            yield json.dumps({"token": "I encountered an issue processing your query.", "done": False}) + "\n"
+            yield json.dumps({
+                "done": True, "followups": [], "chart_hint": None,
+                "question_type": "error",
+            }) + "\n"
+            return
+
+        corrected_question = sql_result["corrected_question"]
+        classification = sql_result["classification"]
+        sql_queries = sql_result["sql_queries"]
+
+        # Execute SQL
+        result_df = pd.DataFrame()
+        try:
             for sql in sql_queries:
                 validate_sql(sql, allowed_tables={"dataset"})
             result_dfs = execute_multiple(sql_queries, df)
@@ -410,9 +357,10 @@ async def chat_stream(request: ChatRequest):
         except Exception:
             pass
 
+        # ── STEP 2: Stream Answer (1 LLM call, streamed) ──
         full_response = []
         async for chunk in stream_answer(
-            question=message,
+            question=corrected_question,
             classification=classification,
             result_df=result_df,
             web_context="",
@@ -423,8 +371,6 @@ async def chat_stream(request: ChatRequest):
             yield json.dumps({"token": chunk, "done": False}) + "\n"
 
         complete_response = "".join(full_response)
-
-        from src.pipeline.answer_composer import _extract_followups
         clean_response, followups = _extract_followups(complete_response)
 
         chart_hint = None
@@ -442,17 +388,12 @@ async def chat_stream(request: ChatRequest):
             is_error=result_df.empty,
         )
 
-        yield (
-            json.dumps(
-                {
-                    "done": True,
-                    "followups": followups,
-                    "chart_hint": chart_hint,
-                    "question_type": classification.get("question_type", "simple"),
-                }
-            )
-            + "\n"
-        )
+        yield json.dumps({
+            "done": True,
+            "followups": followups,
+            "chart_hint": chart_hint,
+            "question_type": classification.get("question_type", "simple"),
+        }) + "\n"
 
     return StreamingResponse(event_stream(), media_type="application/x-ndjson")
 
@@ -471,7 +412,7 @@ async def health():
         version=settings.api_version,
         build=BUILD_VERSION,
         build_ts=BUILD_TIMESTAMP,
-        pipeline="optimized (2-3 LLM calls)",
+        pipeline="optimized (2 LLM calls)",
         active_sessions=session_mgr.active_count(),
         cached_companies=list(company_cache.info().keys()),
     )
@@ -526,18 +467,3 @@ async def cache_info():
         "company_cache": company_cache.info(),
         "query_cache_size": query_cache.size(),
     }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

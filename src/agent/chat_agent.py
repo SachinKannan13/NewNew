@@ -1,12 +1,13 @@
 """
-Main chat agent orchestrating analytics on the currently active company dataset.
+Simplified chat agent — 2 LLM calls per question:
+  1. Understand + Generate SQL  (single LLM call)
+  2. Compose Answer + Follow-ups (single LLM call)
 """
 from dataclasses import dataclass
 from typing import Any, Optional
 
 import pandas as pd
 
-from src.agent.orchestrator import run_agent
 from src.agent.session_manager import SessionState, get_session_manager
 from src.cache.company_cache import get_company_cache
 from src.cache.query_cache import get_query_cache
@@ -14,16 +15,13 @@ from src.data.data_cleaner import clean_dataframe
 from src.data.schema_analyzer import analyze_schema
 from src.data.supabase_loader import get_supabase_loader
 from src.pipeline.answer_composer import compose_answer, suggest_chart_type
-from src.pipeline.question_classifier import classify_question
-from src.pipeline.query_preprocessor import preprocess_query
 from src.pipeline.sql_executor import (
     SQLExecutionError,
     build_empty_hint,
     execute_multiple,
     merge_results,
 )
-from src.pipeline.sql_generator import generate_sql
-from src.pipeline.web_researcher import format_web_context, research_topic
+from src.pipeline.sql_generator import understand_and_generate_sql
 from src.security.guardrails import GuardrailViolation, check_guardrails
 from src.security.sql_validator import SQLValidationError, validate_sql
 from src.utils.logger import get_logger
@@ -45,6 +43,8 @@ _SWITCH_KEYWORDS = (
     "show data for",
     "give data for",
 )
+
+
 @dataclass
 class ChatResponse:
     session_id: str
@@ -70,7 +70,9 @@ async def handle_message(
     prefetched_company: Optional[str] = None,
 ) -> ChatResponse:
     """
-    Process an analytical question against the active company dataset.
+    Simplified 2-step pipeline:
+      Step 1: understand_and_generate_sql (1 LLM call)
+      Step 2: compose_answer + followups  (1 LLM call)
     """
     steps: list[str] = []
     original_message = message
@@ -100,6 +102,7 @@ async def handle_message(
             pipeline_steps=["no_dataset"],
         )
 
+    # Load data
     steps.append("load_data")
     if prefetched_df is not None:
         df = prefetched_df
@@ -117,12 +120,7 @@ async def handle_message(
                 error=metadata.get("error"),
             )
 
-    steps.append("preprocess_query")
-    successful_history = session.get_successful_history_dicts()
-    message, was_changed = await preprocess_query(message, successful_history)
-    if was_changed:
-        logger.info("query_preprocessed", original=original_message, result=message)
-
+    # Guardrails
     try:
         check_guardrails(message)
     except GuardrailViolation as e:
@@ -136,6 +134,7 @@ async def handle_message(
             error=str(e),
         )
 
+    # Cache check
     steps.append("cache_check")
     query_cache = get_query_cache()
     cached = query_cache.get(session_id, message)
@@ -150,98 +149,44 @@ async def handle_message(
             pipeline_steps=steps + ["cache_hit"],
         )
 
-    steps.append("orchestrate")
+    # ── STEP 1: Understand + Generate SQL (1 LLM call) ──
+    steps.append("understand_and_generate_sql")
     try:
-        orchestrated = await run_agent(
-            message=message,
-            session=session,
+        sql_result = await understand_and_generate_sql(
+            raw_question=message,
             metadata=metadata,
             df=df,
             conversation_history=session.get_history_dicts(),
-            company_name=session.company_name or "",
+            previous_sql=session.last_successful_sql,
         )
-
-        response = orchestrated.response
-        question_type = orchestrated.question_type
-        classification = orchestrated.classification
-        result_df = orchestrated.result_df
-        chart_hint = orchestrated.chart
-        followups = orchestrated.followups
-        steps.extend(orchestrated.pipeline_steps)
-
-        if not result_df.empty and question_type not in (
-            "error",
-            "no_dataset",
-            "switch_controlled",
-            "company_set",
-            "guardrail_block",
-        ):
-            if chart_hint is None:
-                chart_hint = suggest_chart_type(question_type, result_df, classification)
-
-        if not result_df.empty:
-            query_cache.set(
-                session_id=session_id,
-                question=message,
-                result_df=result_df,
-                response=response,
-            )
-
-        session.add_turn(
-            question=original_message,
-            answer=response,
-            question_type=question_type,
-            is_error=(result_df.empty and question_type == "error"),
-        )
-
+    except Exception as e:
+        logger.error("step1_failed", error=str(e))
         return ChatResponse(
             session_id=session_id,
-            response=response,
-            question_type=question_type,
+            response="I encountered an issue processing your query. Please try rephrasing.",
+            question_type="error",
             company=session.company_name,
             from_cache=False,
             pipeline_steps=steps,
-            suggested_followups=followups,
-            chart_hint=chart_hint,
+            error=str(e),
         )
-    except Exception as e:
-        logger.warning("orchestrator_fallback_to_legacy", error=str(e))
 
-    steps.append("classify")
-    try:
-        classification = await classify_question(message, metadata)
-    except Exception as e:
-        logger.error("classify_error", error=str(e))
-        classification = {
-            "question_type": "simple",
-            "intent": message,
-            "requires_web_search": False,
-            "aggregation": None,
-            "dimensions": [],
-            "metric": None,
-            "filters": [],
-            "complexity": "simple",
-        }
+    corrected_question = sql_result["corrected_question"]
+    question_type = sql_result["question_type"]
+    classification = sql_result["classification"]
+    sql_queries = sql_result["sql_queries"]
 
-    question_type = classification.get("question_type", "simple")
+    if corrected_question != message:
+        logger.info("query_corrected", original=message, corrected=corrected_question)
 
-    steps.append("sql_generate")
+    # Execute SQL
+    steps.append("execute_sql")
     result_df = pd.DataFrame()
     hint_msg = ""
-
     try:
-        sql_queries = await generate_sql(
-            message,
-            classification,
-            metadata,
-            df,
-            previous_sql=session.last_successful_sql,
-        )
-
         for sql in sql_queries:
             validate_sql(sql, allowed_tables={"dataset"})
 
-        steps.append("sql_execute")
         result_dfs = execute_multiple(sql_queries, df)
         result_df = merge_results(result_dfs)
 
@@ -258,26 +203,13 @@ async def handle_message(
         logger.error("sql_pipeline_error", error=str(e))
         hint_msg = "I encountered an issue processing your query."
 
-    web_context = ""
-    if classification.get("requires_web_search") and session.company_name:
-        steps.append("web_research")
-        try:
-            web_results = await research_topic(
-                company_name=session.company_name,
-                question=message,
-                question_type=question_type,
-                classification=classification,
-            )
-            web_context = format_web_context(web_results)
-        except Exception as e:
-            logger.warning("web_research_failed", error=str(e))
-
-    steps.append("compose")
-    ctx = hint_msg if (result_df.empty and hint_msg) else web_context
+    # ── STEP 2: Compose Answer + Follow-ups (1 LLM call) ──
+    steps.append("compose_answer")
+    ctx = hint_msg if (result_df.empty and hint_msg) else ""
     followups = []
     try:
         response, followups = await compose_answer(
-            question=message,
+            question=corrected_question,
             classification=classification,
             result_df=result_df,
             web_context=ctx,
@@ -288,15 +220,12 @@ async def handle_message(
         logger.error("compose_answer_error", error=str(e))
         response = hint_msg or "I'm sorry, I encountered an error. Please try rephrasing your question."
 
+    # Chart hint (keyword logic, no LLM)
     chart_hint = None
-    if not result_df.empty and question_type not in (
-        "error",
-        "no_dataset",
-        "switch_controlled",
-        "company_set",
-    ):
+    if not result_df.empty and question_type not in ("error", "no_dataset", "switch_controlled"):
         chart_hint = suggest_chart_type(question_type, result_df, classification)
 
+    # Cache successful result
     if not result_df.empty:
         query_cache.set(
             session_id=session_id,
@@ -305,6 +234,7 @@ async def handle_message(
             response=response,
         )
 
+    # Save turn to session history
     is_error_turn = (result_df.empty and bool(hint_msg)) or question_type == "error"
     session.add_turn(
         question=original_message,
@@ -326,10 +256,7 @@ async def handle_message(
 
 
 async def _ensure_company_data(session: SessionState) -> tuple[Optional[pd.DataFrame], dict]:
-    """
-    Return (df, metadata) from cache or fresh fetch + analyze.
-    On error returns (None, {"error": "..."}).
-    """
+    """Return (df, metadata) from cache or fresh fetch."""
     company_name = session.company_name
     if not company_name:
         return None, {"error": NO_DATASET_MESSAGE}
@@ -338,7 +265,6 @@ async def _ensure_company_data(session: SessionState) -> tuple[Optional[pd.DataF
     is_admin = role in {"admin", "developer"}
     loader = get_supabase_loader()
 
-    # Non-admin users must be filtered in Supabase query itself (no full-data cache path).
     if not is_admin:
         if not session.employee_code:
             return None, {"error": "User identity is incomplete."}
@@ -347,12 +273,7 @@ async def _ensure_company_data(session: SessionState) -> tuple[Optional[pd.DataF
         except ValueError as e:
             return None, {"error": str(e)}
         except Exception as e:
-            logger.error(
-                "supabase_fetch_employee_error",
-                company=company_name,
-                employee_code=session.employee_code,
-                error=str(e),
-            )
+            logger.error("supabase_fetch_employee_error", company=company_name, error=str(e))
             return None, {"error": f"Failed to load data for '{company_name}': {e}"}
 
         df = clean_dataframe(raw_df)
@@ -362,8 +283,7 @@ async def _ensure_company_data(session: SessionState) -> tuple[Optional[pd.DataF
     company_cache = get_company_cache()
     cached = company_cache.get(company_name)
     if cached:
-        cached_df, cached_metadata = cached
-        return cached_df, cached_metadata
+        return cached
 
     try:
         raw_df = loader.fetch_company_data(company_name)
@@ -384,13 +304,3 @@ def _is_company_switch_message(message: str) -> bool:
     if not msg:
         return False
     return any(k in msg for k in _SWITCH_KEYWORDS)
-
-
-
-
-
-
-
-
-
-
